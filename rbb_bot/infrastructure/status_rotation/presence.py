@@ -1,11 +1,11 @@
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Callable
 
 import discord
 
 from rbb_bot.application.status_rotation.constants import MIN_SPACING
-from rbb_bot.application.status_rotation.rotation import StatusRotation
+from rbb_bot.application.status_rotation.rotation import Status, StatusRotation
 
 
 class StatusRotationTask:
@@ -35,6 +35,18 @@ class StatusRotationTask:
             self.task = asyncio.create_task(self.run(), name="status-rotation")
         elif self._text is not None:
             await self._send(self._text)
+
+    def override(self, text: str, duration: timedelta) -> Status:
+        """Show the owner's text now, not after the current song; owner changes skip spacing."""
+        status = self.rotation.override(text, self.clock() + duration)
+        self._wake.set()
+        return status
+
+    def end_override(self) -> bool:
+        ended = self.rotation.end_override(self.clock())
+        if ended:
+            self._wake.set()
+        return ended
 
     async def close(self) -> None:
         if self.task is not None:

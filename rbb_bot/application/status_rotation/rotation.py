@@ -73,8 +73,23 @@ class StatusRotation:
         self._show_shown: dict[Show, datetime] = {}
         self._win_shown: dict[int, datetime] = {}
         self._wins_failing = False
+        self._override: Status | None = None
+
+    def override(self, text: str, until: datetime) -> Status:
+        """Hold the owner's text until it expires; the rotation then picks up where it was."""
+        self._override = Status(fit_status(text), until)
+        return self._override
+
+    def end_override(self, now: datetime) -> bool:
+        active = self._override is not None and now < self._override.until
+        self._override = None
+        return active
 
     async def next(self, now: datetime) -> Status:
+        if self._override is not None:
+            if now < self._override.until:
+                return self._override
+            self._override = None
         if self._songs_since_slot >= SONGS_PER_SLOT:
             self._songs_since_slot = 0
             interlude = await self._interlude(now)

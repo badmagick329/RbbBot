@@ -397,3 +397,47 @@ async def test_task_sends_custom_status_once_and_resends_on_reconnect():
         "🎧 Listening to Psycho — Red Velvet"
     }
     await task.close()
+
+
+async def test_override_holds_until_it_expires_then_the_rotation_resumes():
+    engine = show_rotation()
+    await play(engine, 3)
+    until = NOW + timedelta(hours=2)
+    engine.override("Comeback today!", until)
+    assert await engine.next(NOW) == Status("Comeback today!", until)
+    assert await engine.next(until - timedelta(seconds=1)) == Status(
+        "Comeback today!", until
+    )
+    # The slot that was due before the override comes next.
+    assert (await engine.next(until)).text == SHOW_TEXT
+    assert not engine.end_override(until)
+
+
+async def test_ending_an_override_early_resumes_the_rotation_at_once():
+    engine = show_rotation()
+    engine.override("x" * 200, NOW + timedelta(hours=1))
+    assert len((await engine.next(NOW)).text) == 128
+    assert engine.end_override(NOW + timedelta(minutes=5))
+    assert (await engine.next(NOW + timedelta(minutes=5))).text.startswith("🎧")
+
+
+async def sent_texts(bot, count):
+    for _ in range(100):
+        if bot.change_presence.await_count >= count:
+            break
+        await asyncio.sleep(0)
+    return [
+        call.kwargs["activity"].state for call in bot.change_presence.await_args_list
+    ]
+
+
+async def test_task_shows_an_override_at_once_and_drops_it_when_ended():
+    bot = presence_bot()
+    task = StatusRotationTask(show_rotation(), bot, clock=lambda: NOW)
+    await task.ready()
+    assert (await sent_texts(bot, 1))[0].startswith("🎧")
+    task.override("Back soon", timedelta(minutes=30))
+    assert (await sent_texts(bot, 2))[1] == "Back soon"
+    assert task.end_override()
+    assert (await sent_texts(bot, 3))[2].startswith("🎧")
+    await task.close()

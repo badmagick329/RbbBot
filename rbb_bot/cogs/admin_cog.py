@@ -1,3 +1,5 @@
+import re
+from datetime import timedelta
 from typing import Literal, Optional
 
 import discord
@@ -19,6 +21,12 @@ from rbb_bot.settings.const import BotEmojis
 from rbb_bot.infrastructure.guild_lifecycle.guild_data import GuildDataService
 from rbb_bot.infrastructure.privacy.user_data import UserDataService
 from rbb_bot.utils.error_logging import format_error_context
+
+# `cmd presence <text> [duration]`: a trailing token like 30m, 2h or 1d is the duration.
+OVERRIDE_DURATION = re.compile(r"(\d+)([mhd])")
+OVERRIDE_UNITS = {"m": "minutes", "h": "hours", "d": "days"}
+OVERRIDE_DEFAULT = timedelta(hours=1)
+OVERRIDE_MAX = timedelta(days=30)
 
 
 class AdminCog(Cog):
@@ -185,11 +193,16 @@ class AdminCog(Cog):
         Admin Commands
 
         update comebacks [optional list of urls separated by spaces]
-        presence [activity] [status]
+        presence <text> [duration] -> show text as the bot's status for a duration
+            such as 30m, 2h or 1d (default 1h), then resume the status rotation
+        presence -> end the status override early
         """
         clean_text = cmd_text.strip().lower()
         if not clean_text:
             return await ctx.send_help(ctx.command)
+        if clean_text.split(None, 1)[0] == "presence":
+            # The original text, not clean_text: the status keeps the owner's casing.
+            return await self._presence(ctx, cmd_text.strip()[len("presence") :])
         if clean_text.startswith("update comebacks"):
             urls = clean_text.split("update comebacks")[-1].strip()
             if not urls:
@@ -197,28 +210,35 @@ class AdminCog(Cog):
 
             kpop_cog = self.bot.get_cog("KpopCog")
             return await kpop_cog.update_comebacks(ctx, urls=urls)
-        if clean_text.startswith("presence"):
-            activity_options = {
-                "playing": discord.ActivityType.playing,
-                "streaming": discord.ActivityType.streaming,
-                "listening": discord.ActivityType.listening,
-                "watching": discord.ActivityType.watching,
-                "competing": discord.ActivityType.competing,
-            }
-            args = clean_text.split(" ", 1)[-1].split(" ", 1)
-            if len(args) == 1:
-                return await ctx.send_help(ctx.command)
-            activity, status = args
-            if activity not in activity_options:
-                return await ctx.send(
-                    f"Activity options are: {', '.join(activity_options.keys())}"
-                )
-            await ctx.send(f"Changing presence to {activity} {status}")
-            return await self.bot.change_presence(
-                activity=discord.Activity(type=activity_options[activity], name=status)
-            )
-
         return await ctx.send_help(ctx.command)
+
+    async def _presence(self, ctx, args: str):
+        rotation = self.bot.status_rotation
+        args = args.strip()
+        if not args:
+            if rotation.end_override():
+                return await ctx.send(
+                    f"{BotEmojis.TICK} Status override ended; the rotation resumes."
+                )
+            return await ctx.send("No status override is active.")
+        text, duration = args, OVERRIDE_DEFAULT
+        parts = args.rsplit(None, 1)
+        match = len(parts) == 2 and OVERRIDE_DURATION.fullmatch(parts[1].lower())
+        if match:
+            text = parts[0]
+            # Capped first: timedelta overflows on absurd counts.
+            amount = min(int(match[1]), 10**6)
+            duration = timedelta(**{OVERRIDE_UNITS[match[2]]: amount})
+            if not timedelta(minutes=1) <= duration <= OVERRIDE_MAX:
+                return await ctx.send(
+                    f"{BotEmojis.CROSS} Duration must be between 1m and 30d."
+                )
+        status = rotation.override(text, duration)
+        await ctx.send(
+            f'{BotEmojis.TICK} Status set to "{discord.utils.escape_markdown(status.text)}" until '
+            f"{discord.utils.format_dt(status.until, 'f')} "
+            f"({discord.utils.format_dt(status.until, 'R')})."
+        )
 
     @Cog.listener()
     async def on_command_error(self, ctx: Context, error):
