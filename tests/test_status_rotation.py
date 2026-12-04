@@ -1,15 +1,24 @@
 import asyncio
 import random
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import discord
 import pytest
 
-from rbb_bot.application.status_rotation.catalogue import Catalogue, Song, song_weights
-from rbb_bot.application.status_rotation.constants import MIN_SPACING
+from rbb_bot.application.status_rotation.catalogue import (
+    Catalogue,
+    Show,
+    Song,
+    song_weights,
+)
+from rbb_bot.application.status_rotation.constants import (
+    MIN_SPACING,
+    SHOW_LENGTH,
+    SONGS_PER_SLOT,
+)
 from rbb_bot.application.status_rotation.rotation import Status, StatusRotation
 from rbb_bot.infrastructure.status_rotation.catalogue_file import (
     CatalogueError,
@@ -26,8 +35,8 @@ def song(title, duration=timedelta(minutes=3), **changes):
     return Song(title, "Red Velvet", duration, **changes)
 
 
-def rotation(*songs, seed=1):
-    return StatusRotation(Catalogue(songs), rng=random.Random(seed))
+def rotation(*songs, shows=(), seed=1):
+    return StatusRotation(Catalogue(songs, shows), rng=random.Random(seed))
 
 
 async def play(engine, count, start=NOW):
@@ -37,6 +46,26 @@ async def play(engine, count, start=NOW):
         statuses.append(status)
         now = status.until
     return statuses
+
+
+async def slot_at(engine, now):
+    """Play a fresh engine's first songs, then fill its first interlude slot at `now`."""
+    for _ in range(SONGS_PER_SLOT):
+        assert (await engine.next(now)).text.startswith("🎧")
+    return await engine.next(now)
+
+
+# 2026-12-04 is a Friday; Music Bank airs 17:05-18:30 KST (08:05-09:30 UTC).
+MUSIC_BANK = Show("Music Bank", 4, time(17, 5), time(18, 30))
+FRIDAY_KST_MIDNIGHT = datetime(2026, 12, 3, 15, 0, tzinfo=timezone.utc)
+BROADCAST_END = datetime(2026, 12, 4, 9, 30, tzinfo=timezone.utc)
+SHOW_TEXT = "📺 Music Bank today at 17:05 KST"
+
+
+def show_rotation(duration=timedelta(minutes=3)):
+    return rotation(
+        song("Psycho", duration), song("Bad Boy", duration), shows=(MUSIC_BANK,)
+    )
 
 
 async def test_weights_follow_stream_root_floor_favourite_solo_and_bias():
@@ -86,6 +115,46 @@ async def test_status_text_is_cut_to_128_characters():
     assert len(status.text) == 128 and status.text.endswith("…")
 
 
+async def test_show_line_fills_the_slot_after_every_third_song():
+    statuses = await play(show_rotation(), 8)
+    assert [status.text[0] for status in statuses] == list("🎧🎧🎧📺🎧🎧🎧🎧")
+    assert statuses[3].text == SHOW_TEXT
+    assert statuses[3].until == statuses[2].until + SHOW_LENGTH
+    # The second slot has nothing due (shown 9 minutes ago), so a song starts at once.
+    assert statuses[7].until == statuses[6].until + timedelta(minutes=3)
+
+
+async def test_show_line_returns_only_after_more_than_the_gap():
+    # Show line (6 min) + three songs puts the next slot exactly SHOW_GAP later.
+    exact = await play(show_rotation(timedelta(minutes=18)), 8)
+    assert exact[3].text == SHOW_TEXT and exact[7].text.startswith("🎧")
+    later = await play(show_rotation(timedelta(minutes=18, seconds=1)), 8)
+    assert later[3].text == SHOW_TEXT and later[7].text == SHOW_TEXT
+
+
+@pytest.mark.parametrize(
+    "now, due",
+    [
+        (FRIDAY_KST_MIDNIGHT - timedelta(seconds=1), False),
+        (FRIDAY_KST_MIDNIGHT, True),
+        (BROADCAST_END - timedelta(seconds=1), True),
+        (BROADCAST_END, False),
+        (FRIDAY_KST_MIDNIGHT + timedelta(days=1), False),
+    ],
+)
+async def test_show_line_is_due_from_kst_midnight_until_the_broadcast_ends(now, due):
+    status = await slot_at(show_rotation(), now)
+    assert (status.text == SHOW_TEXT) is due
+
+
+async def test_show_line_is_cut_short_when_the_broadcast_ends():
+    status = await slot_at(show_rotation(), BROADCAST_END - timedelta(minutes=2))
+    assert status.until == BROADCAST_END
+    late = BROADCAST_END - timedelta(seconds=10)
+    status = await slot_at(show_rotation(), late)
+    assert status.until == late + MIN_SPACING
+
+
 def catalogue_data(**song_changes):
     return {
         "snapshot": {
@@ -99,7 +168,38 @@ def catalogue_data(**song_changes):
             {"title": "Psycho", "artist": "Red Velvet", "duration": "3:30"}
             | song_changes
         ],
+        "shows": [
+            {"name": "Music Bank", "day": "Friday", "start": "17:05", "end": "18:30"}
+        ],
     }
+
+
+async def test_catalogue_reads_shows_in_kst():
+    assert parse_catalogue(catalogue_data()).shows == (MUSIC_BANK,)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"day": "Fri"},
+        {"start": "5:05"},
+        {"end": "24:00"},
+        {"start": "18:30"},
+        {"channel": "KBS"},
+    ],
+)
+async def test_catalogue_refuses_bad_shows(changes):
+    data = catalogue_data()
+    data["shows"][0] |= changes
+    with pytest.raises(CatalogueError):
+        parse_catalogue(data)
+
+
+async def test_catalogue_refuses_show_names_that_differ_only_in_case():
+    data = catalogue_data()
+    data["shows"].append(dict(data["shows"][0], name="MUSIC BANK", day="Monday"))
+    with pytest.raises(CatalogueError):
+        parse_catalogue(data)
 
 
 async def test_catalogue_reads_optional_song_fields():
@@ -154,7 +254,7 @@ async def test_catalogue_refuses_bad_snapshot_and_duplicates():
 
 async def test_shipped_catalogue_loads():
     catalogue = load_catalogue()
-    assert catalogue.songs
+    assert catalogue.songs and catalogue.shows
     assert any(weight > 0 for weight in song_weights(catalogue.songs))
 
 

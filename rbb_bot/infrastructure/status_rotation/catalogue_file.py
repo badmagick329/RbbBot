@@ -1,15 +1,26 @@
 import math
 import re
 import tomllib
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from pathlib import Path
 from typing import Any
 
-from rbb_bot.application.status_rotation.catalogue import Catalogue, Song
+from rbb_bot.application.status_rotation.catalogue import Catalogue, Show, Song
 
 CATALOGUE_PATH = Path(__file__).resolve().parents[2] / "data" / "status_rotation.toml"
 
 _DURATION = re.compile(r"(\d+):([0-5]\d)")
+_CLOCK = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
+# Spelled out rather than taken from `calendar`, whose names follow the process locale.
+_WEEKDAYS = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
 _SNAPSHOT_SOURCES = ("streams_source", "durations_source", "schedule_source")
 _SNAPSHOT_DATES = ("streams_date", "schedule_checked")
 
@@ -47,7 +58,17 @@ def parse_catalogue(data: dict[str, Any]) -> Catalogue:
         seen.add(key)
     if not any(song.bias > 0 for song in parsed):
         raise CatalogueError("every song has bias 0, so nothing can play")
-    return Catalogue(parsed)
+    shows = data.get("shows", [])
+    if not isinstance(shows, list):
+        raise CatalogueError("shows must be a list of [[shows]] tables")
+    parsed_shows = tuple(
+        _show(entry, f"shows[{index}]") for index, entry in enumerate(shows)
+    )
+    # Wins name their show, matched case-insensitively, so names must stay distinct.
+    names = [show.name.casefold() for show in parsed_shows]
+    if len(names) != len(set(names)):
+        raise CatalogueError("a show is listed twice")
+    return Catalogue(parsed, parsed_shows)
 
 
 def _check_keys(table, where, required, optional=frozenset(), extra_allowed=False):
@@ -126,6 +147,26 @@ def _song(entry, where) -> Song:
         favourite="favourite_source" in entry,
         bias=float(bias),
     )
+
+
+def _show(entry, where) -> Show:
+    _check_keys(entry, where, {"name", "day", "start", "end"})
+    name = _text(entry, "name", where)
+    where = f"{where} ({name})"
+    day = entry["day"]
+    if not isinstance(day, str) or day.strip().capitalize() not in _WEEKDAYS:
+        raise CatalogueError(f"{where}: day must be an English weekday")
+    start, end = (_clock(entry, key, where) for key in ("start", "end"))
+    if start >= end:
+        raise CatalogueError(f"{where}: start must be before end on the same day")
+    return Show(name, _WEEKDAYS.index(day.strip().capitalize()), start, end)
+
+
+def _clock(table, key, where) -> time:
+    match = isinstance(table[key], str) and _CLOCK.fullmatch(table[key])
+    if not match:
+        raise CatalogueError(f"{where}: {key} must be HH:MM in KST")
+    return time(int(match[1]), int(match[2]))
 
 
 def _text(table, key, where) -> str:

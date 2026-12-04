@@ -11,7 +11,15 @@ STATUS_MAX_LENGTH = 128
 # Discord rate-limits presence updates, so no status stays up for less than this.
 MIN_SPACING = timedelta(minutes=1)
 
-# Song weight = popularity x favourite boost x member-solo factor x catalogue bias.
+# After this many songs comes an interlude slot; a slot with nothing due is skipped.
+SONGS_PER_SLOT = 3
+
+# A music-show line is due on its KST broadcast day until the broadcast ends, at most
+# once per gap, and is cut short when the broadcast ends while it is up.
+SHOW_GAP = timedelta(hours=1)
+SHOW_LENGTH = timedelta(minutes=6)
+
+# Song weight =popularity x favourite boost x member-solo factor x catalogue bias.
 # Popularity is sqrt(streams) relative to the most-streamed song, so hits lead without
 # drowning out the rest; the floor also stands in for songs with no stream count.
 POPULARITY_FLOOR = 0.15

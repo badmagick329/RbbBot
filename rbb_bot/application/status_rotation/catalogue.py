@@ -1,8 +1,9 @@
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from math import sqrt
 
 from rbb_bot.application.status_rotation.constants import (
+    KST,
     FAVOURITE_BOOST,
     MEMBER_SOLO_FACTOR,
     POPULARITY_FLOOR,
@@ -21,10 +22,24 @@ class Song:
 
 
 @dataclass(frozen=True)
+class Show:
+    """A weekly music show; weekday (Monday 0) and times are KST."""
+
+    name: str
+    weekday: int
+    start: time
+    end: time
+
+    def ends_on(self, day: date) -> datetime:
+        return datetime.combine(day, self.end, KST)
+
+
+@dataclass(frozen=True)
 class Catalogue:
-    """The owner-edited songs the rotation draws from, already validated."""
+    """The owner-edited songs and show schedule the rotation draws from, already validated."""
 
     songs: tuple[Song, ...]
+    shows: tuple[Show, ...] = ()
 
 
 def song_weights(songs: tuple[Song, ...]) -> tuple[float, ...]:
