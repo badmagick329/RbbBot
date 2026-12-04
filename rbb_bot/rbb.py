@@ -42,7 +42,7 @@ class RbbBot(commands.Bot):
             KpopWinsClient(web_client, get_kpopwins_settings())
         )
         self.status_rotation = StatusRotationTask(
-            StatusRotation(load_catalogue()), self
+            StatusRotation(load_catalogue(), wins=self.latest_wins, logger=logger), self
         )
         # One instance for every cog, so repeat suppression spans all notice sources.
         self.guild_notices = ReportGuildNotice(

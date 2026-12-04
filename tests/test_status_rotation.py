@@ -1,7 +1,7 @@
 import asyncio
 import random
 from collections import Counter
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -18,7 +18,11 @@ from rbb_bot.application.status_rotation.constants import (
     MIN_SPACING,
     SHOW_LENGTH,
     SONGS_PER_SLOT,
+    WIN_GAP,
+    WIN_LENGTH,
+    WIN_WINDOW,
 )
+from rbb_bot.application.wins.latest import RecordedWin, WinsUnavailable
 from rbb_bot.application.status_rotation.rotation import Status, StatusRotation
 from rbb_bot.infrastructure.status_rotation.catalogue_file import (
     CatalogueError,
@@ -35,8 +39,10 @@ def song(title, duration=timedelta(minutes=3), **changes):
     return Song(title, "Red Velvet", duration, **changes)
 
 
-def rotation(*songs, shows=(), seed=1):
-    return StatusRotation(Catalogue(songs, shows), rng=random.Random(seed))
+def rotation(*songs, shows=(), wins=None, seed=1, logger=None):
+    return StatusRotation(
+        Catalogue(songs, shows), wins=wins, rng=random.Random(seed), logger=logger
+    )
 
 
 async def play(engine, count, start=NOW):
@@ -153,6 +159,105 @@ async def test_show_line_is_cut_short_when_the_broadcast_ends():
     late = BROADCAST_END - timedelta(seconds=10)
     status = await slot_at(show_rotation(), late)
     assert status.until == late + MIN_SPACING
+
+
+def win(id, day, show, artist="Red Velvet", title="Psycho"):
+    return RecordedWin(id, day, show, 1, title, 1, "red-velvet", artist)
+
+
+def wins_feed(*wins):
+    return SimpleNamespace(execute=AsyncMock(return_value=wins))
+
+
+def win_text(recorded):
+    return f"🏆 {recorded.artist} won {recorded.show} with {recorded.song}"
+
+
+SATURDAY_NOON_KST = datetime(2026, 12, 5, 3, 0, tzinfo=timezone.utc)
+
+
+def win_rotation(*wins, duration=timedelta(minutes=3)):
+    return rotation(
+        song("Psycho", duration),
+        song("Bad Boy", duration),
+        shows=(MUSIC_BANK,),
+        wins=wins_feed(*wins),
+    )
+
+
+@pytest.mark.parametrize(
+    "recorded, anchor",
+    [
+        # A scheduled show is anchored at its broadcast end, matched ignoring case.
+        (win(1, date(2026, 12, 4), "MUSIC BANK"), BROADCAST_END),
+        # Unscheduled: the end of the win's KST date.
+        (
+            win(1, date(2026, 12, 4), "Show Champion"),
+            datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc),
+        ),
+    ],
+)
+async def test_win_is_due_within_its_window_from_the_anchor(recorded, anchor):
+    inside = await slot_at(
+        win_rotation(recorded), anchor + WIN_WINDOW - timedelta(seconds=1)
+    )
+    assert inside.text == win_text(recorded)
+    assert inside.until == anchor + WIN_WINDOW - timedelta(seconds=1) + WIN_LENGTH
+    outside = await slot_at(win_rotation(recorded), anchor + WIN_WINDOW)
+    assert outside.text.startswith("🎧")
+
+
+async def test_most_recent_win_first_and_each_returns_only_after_the_gap():
+    older = win(1, date(2026, 12, 3), "M Countdown", artist="Yeri")
+    newer = win(2, date(2026, 12, 4), "Music Bank", artist="Wendy")
+    # Seven-minute songs: a slot every 21-26 minutes, all on a Saturday with no show.
+    statuses = await play(
+        win_rotation(older, newer, duration=timedelta(minutes=7)),
+        48,
+        SATURDAY_NOON_KST,
+    )
+    starts = [SATURDAY_NOON_KST] + [status.until for status in statuses]
+    shown = [
+        (start, status.text)
+        for start, status in zip(starts, statuses)
+        if status.text.startswith("🏆")
+    ]
+    assert [text for _, text in shown[:2]] == [win_text(newer), win_text(older)]
+    for text in {win_text(newer), win_text(older)}:
+        times = [start for start, shown_text in shown if shown_text == text]
+        assert len(times) >= 2
+        assert all(b - a > WIN_GAP for a, b in zip(times, times[1:]))
+
+
+async def test_show_lines_and_wins_alternate_when_both_are_due():
+    first = win(1, date(2026, 12, 3), "M Countdown", artist="Yeri")
+    second = win(2, date(2026, 12, 2), "Show Champion", artist="Joy")
+    # Show line + three songs, or win + three songs, puts slots just over SHOW_GAP apart.
+    statuses = await play(
+        win_rotation(first, second, duration=timedelta(minutes=18, seconds=20)),
+        16,
+    )
+    interludes = [
+        status.text for status in statuses if not status.text.startswith("🎧")
+    ]
+    assert interludes == [SHOW_TEXT, win_text(first), SHOW_TEXT, win_text(second)]
+
+
+@pytest.mark.parametrize("error", [WinsUnavailable(), RuntimeError("bug")])
+async def test_wins_failure_keeps_the_playlist_and_warns_once(error):
+    feed = SimpleNamespace(execute=AsyncMock(side_effect=error))
+    logger = Mock()
+    engine = rotation(song("Psycho"), song("Bad Boy"), wins=feed, logger=logger)
+    statuses = await play(engine, 12, SATURDAY_NOON_KST)
+    assert all(status.text.startswith("🎧") for status in statuses)
+    assert feed.execute.await_count == 3
+    logger.warning.assert_called_once()
+    recorded = win(1, date(2026, 12, 4), "Music Bank")
+    feed.execute.side_effect = None
+    feed.execute.return_value = (recorded,)
+    statuses = await play(engine, 4, statuses[-1].until)
+    assert win_text(recorded) in [status.text for status in statuses]
+    logger.warning.assert_called_once()
 
 
 def catalogue_data(**song_changes):

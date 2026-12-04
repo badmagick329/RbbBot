@@ -1,7 +1,10 @@
+import logging
 import random
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time, timedelta
+from typing import Literal, Protocol
 
+from rbb_bot.application.wins.latest import RecordedWin, WinsUnavailable
 from rbb_bot.application.status_rotation.catalogue import (
     Catalogue,
     Show,
@@ -15,7 +18,16 @@ from rbb_bot.application.status_rotation.constants import (
     SHOW_LENGTH,
     SONGS_PER_SLOT,
     STATUS_MAX_LENGTH,
+    WIN_GAP,
+    WIN_LENGTH,
+    WIN_WINDOW,
 )
+
+
+class WinsFeed(Protocol):
+    """Recent recorded wins; `LatestWins` fits, and its cache bounds the calls."""
+
+    async def execute(self) -> tuple[RecordedWin, ...]: ...
 
 
 @dataclass(frozen=True)
@@ -40,14 +52,27 @@ class StatusRotation:
     restart the playlist starts fresh and every interlude is due again.
     """
 
-    def __init__(self, catalogue: Catalogue, *, rng: random.Random | None = None):
+    def __init__(
+        self,
+        catalogue: Catalogue,
+        *,
+        wins: WinsFeed | None = None,
+        rng: random.Random | None = None,
+        logger: logging.Logger | None = None,
+    ):
+        self.wins = wins
         self.rng = rng or random.Random()
+        self.logger = logger or logging.getLogger(__name__)
         self._songs = catalogue.songs
         self._weights = song_weights(catalogue.songs)
         self._shows = sorted(catalogue.shows, key=lambda show: show.start)
+        self._shows_by_name = {show.name.casefold(): show for show in catalogue.shows}
         self._last_song: Song | None = None
         self._songs_since_slot = 0
+        self._last_interlude: Literal["show", "win"] | None = None
         self._show_shown: dict[Show, datetime] = {}
+        self._win_shown: dict[int, datetime] = {}
+        self._wins_failing = False
 
     async def next(self, now: datetime) -> Status:
         if self._songs_since_slot >= SONGS_PER_SLOT:
@@ -62,25 +87,74 @@ class StatusRotation:
         )
 
     async def _interlude(self, now: datetime) -> Status | None:
-        return self._show_line(now)
+        show = self._due_show(now)
+        win = await self._due_win(now)
+        # Alternate when both are due, so neither kind crowds out the other.
+        if show is not None and (win is None or self._last_interlude != "show"):
+            self._last_interlude = "show"
+            self._show_shown[show] = now
+            return _status(
+                f"📺 {show.name} today at {show.start:%H:%M} KST",
+                now,
+                min(now + SHOW_LENGTH, show.ends_on(now.astimezone(KST).date())),
+            )
+        if win is not None:
+            self._last_interlude = "win"
+            self._win_shown[win.id] = now
+            return _status(
+                f"🏆 {win.artist} won {win.show} with {win.song}",
+                now,
+                now + WIN_LENGTH,
+            )
+        return None
 
-    def _show_line(self, now: datetime) -> Status | None:
+    def _due_show(self, now: datetime) -> Show | None:
         today = now.astimezone(KST).date()
         for show in self._shows:
-            end = show.ends_on(today)
             last = self._show_shown.get(show)
             if (
                 show.weekday == today.weekday()
-                and now < end
+                and now < show.ends_on(today)
                 and (last is None or now - last > SHOW_GAP)
             ):
-                self._show_shown[show] = now
-                return _status(
-                    f"📺 {show.name} today at {show.start:%H:%M} KST",
-                    now,
-                    min(now + SHOW_LENGTH, end),
-                )
+                return show
         return None
+
+    async def _due_win(self, now: datetime) -> RecordedWin | None:
+        if self.wins is None:
+            return None
+        try:
+            wins = await self.wins.execute()
+        except Exception as error:
+            # One warning per outage; the 60-second wins cache bounds the retries.
+            if not self._wins_failing:
+                self.logger.warning(
+                    "Status rotation skips wins until the wins API recovers",
+                    exc_info=not isinstance(error, WinsUnavailable),
+                )
+            self._wins_failing = True
+            return None
+        if self._wins_failing:
+            self.logger.info("Status rotation shows wins again")
+            self._wins_failing = False
+        due = [
+            (self._win_anchor(win), win)
+            for win in wins
+            if win.id not in self._win_shown or now - self._win_shown[win.id] > WIN_GAP
+        ]
+        due = [(anchor, win) for anchor, win in due if now < anchor + WIN_WINDOW]
+        return max(due, key=lambda pair: pair[0], default=(None, None))[1]
+
+    def _win_anchor(self, win: RecordedWin) -> datetime:
+        """Place a win, which carries only a KST date, at the end of its broadcast.
+
+        A show missing from the schedule is anchored at the end of that KST day, so its
+        window never opens before the win could have happened.
+        """
+        show = self._shows_by_name.get(win.show.casefold())
+        if show is not None:
+            return show.ends_on(win.date)
+        return datetime.combine(win.date + timedelta(days=1), time(), KST)
 
     def _pick_song(self) -> Song:
         # Zero-bias songs are switched off; repeating is allowed only when nothing else can play.

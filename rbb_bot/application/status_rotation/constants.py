@@ -19,6 +19,11 @@ SONGS_PER_SLOT = 3
 SHOW_GAP = timedelta(hours=1)
 SHOW_LENGTH = timedelta(minutes=6)
 
+# A recorded win is due for this long after its broadcast ended, at most once per gap.
+WIN_WINDOW = timedelta(hours=48)
+WIN_GAP = timedelta(hours=3)
+WIN_LENGTH = timedelta(minutes=5)
+
 # Song weight =popularity x favourite boost x member-solo factor x catalogue bias.
 # Popularity is sqrt(streams) relative to the most-streamed song, so hits lead without
 # drowning out the rest; the floor also stands in for songs with no stream count.
