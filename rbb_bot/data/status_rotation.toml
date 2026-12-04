@@ -1,0 +1,1361 @@
+# Bot status rotation catalogue (RBB-37). Owner-editable.
+#
+# Song weight = popularity x favourite boost x member-solo factor x bias, computed
+# at load time by the status rotation slice; the curve and factors are named
+# constants in code. Edit `bias` to push a song up or down (default 1.0).
+# Refresh `streams` occasionally (e.g. yearly); nothing fetches it at runtime.
+#
+# Stream counts are kworb's per-artist song totals. kworb merges tracks that share a
+# title, so Dumb Dumb and Red Flavor include their small Japanese-version counts.
+# kworb's current Red Velvet page has dropped some releases (all under the same
+# Spotify artist ID), so their counts come from the newest Wayback Machine snapshot
+# of that page still listing them: Happiness, Be Natural, Wish Tree, Would U and
+# Rebirth from 2026-08-18; the Ice Cream Cake, Rookie and RBB EPs from 2026-02-11;
+# the Birthday EP from 2025-09-01. Wendy's Gleam Hour (released after kworb's last
+# Wendy update) and Yeri (no kworb page) have no public count, so they carry no
+# `streams` and take the popularity floor. The member pages were last refreshed by
+# kworb before the Red Velvet page: Irene 2026-04-05, Irene & Seulgi and Joy
+# 2026-06-22, Seulgi 2026-09-06, Wendy 2026-10-28.
+
+[snapshot]
+streams_source = [
+    "https://kworb.net/spotify/artist/1z4g3DjTBBZKhvAroFlhOM_songs.html",
+    "https://kworb.net/spotify/artist/6bwp9ObI8FWvMPCIWVBmhl_songs.html",
+    "https://kworb.net/spotify/artist/1FCug8HMxqearaZB5qwWQj_songs.html",
+    "https://kworb.net/spotify/artist/0FRUZvZNPzM3YJMABJxf2K_songs.html",
+    "https://kworb.net/spotify/artist/2QM5S4yO6xHgnNvF0nbZZq_songs.html",
+    "https://kworb.net/spotify/artist/0sYpJ0nCC8AlDrZFeAA7ub_songs.html",
+    "https://web.archive.org/web/20260819220419/https://kworb.net/spotify/artist/1z4g3DjTBBZKhvAroFlhOM_songs.html",
+    "https://web.archive.org/web/20260212065032/https://kworb.net/spotify/artist/1z4g3DjTBBZKhvAroFlhOM_songs.html",
+    "https://web.archive.org/web/20250902090841/https://kworb.net/spotify/artist/1z4g3DjTBBZKhvAroFlhOM_songs.html",
+]
+streams_date = 2026-12-04
+durations_source = "Spotify (track lengths from open.spotify.com album embeds)"
+schedule_source = [
+    "https://sports.khan.co.kr/en/article/202611171816007",
+    "https://enews.imbc.com/News/ViewAmp/525207",
+    "https://weverse.io/p1harmony/notice/34160",
+    "https://www.allkpop.com/article/2026/10/m-countdown-to-air-its-final-broadcast-of-2026-on-october-22-ahead-of-the-mama-awards",
+    "https://weverse.io/p1harmony/notice/34191",
+    "https://m.anewsa.com/article_sub3.php?number=3220346",
+    "https://weverse.io/p1harmony/notice/40993",
+]
+schedule_checked = 2026-12-04
+
+# Weekly music shows, times in KST. `day` is the KST broadcast weekday.
+# Start times come from 2026 broadcast notices and articles. End times are the start
+# plus the show's usual running time; no source publishes them. Shows skip weeks for
+# holidays, sport and year-end award season.
+[[shows]]
+# Ended 2025-11-11 and returned 2026-06-02 on SBS Life, produced with BIGC.
+name = "The Show"
+day = "Tuesday"
+start = "18:00"
+end = "19:00"
+
+[[shows]]
+# Moved to 17:00 on MBC every1 and MBC M during 2026.
+name = "Show Champion"
+day = "Wednesday"
+start = "17:00"
+end = "18:20"
+
+# On year-end break since 2026-10-22; uncomment when it returns.
+# [[shows]]
+# name = "M Countdown"
+# day = "Thursday"
+# start = "18:00"
+# end = "19:30"
+
+[[shows]]
+# The 2026-11-06 episode started at 16:45; 17:05 is the regular slot.
+name = "Music Bank"
+day = "Friday"
+start = "17:05"
+end = "18:35"
+
+[[shows]]
+name = "Show! Music Core"
+day = "Saturday"
+start = "15:20"
+end = "16:40"
+
+[[shows]]
+name = "Inkigayo"
+day = "Sunday"
+start = "15:20"
+end = "16:30"
+
+# Fields: title, artist (as credited), duration ("m:ss"), streams (optional;
+# missing means the popularity floor), member_solo (optional, true for Wendy,
+# Seulgi, Joy and Yeri solo releases), favourite_source (optional citation; its
+# presence marks an Irene favourite), bias (optional, default 1.0).
+#
+# Scope: Korean releases by Red Velvet, Irene & Seulgi, and the members as soloists.
+# Japanese releases, OSTs, features on other artists' songs, collaborations,
+# instrumentals, remixes and alternate versions are left out.
+# --- Red Velvet ---
+[[songs]]
+title = "Happiness"
+artist = "Red Velvet"
+duration = "3:40"
+streams = 51219345
+
+[[songs]]
+title = "Be Natural"
+artist = "Red Velvet"
+duration = "4:40"
+streams = 18859901
+
+[[songs]]
+title = "Ice Cream Cake"
+artist = "Red Velvet"
+duration = "3:11"
+streams = 81831342
+
+[[songs]]
+title = "Automatic"
+artist = "Red Velvet"
+duration = "3:30"
+streams = 22985048
+
+[[songs]]
+title = "Somethin Kinda Crazy"
+artist = "Red Velvet"
+duration = "3:19"
+streams = 8281977
+
+[[songs]]
+title = "Stupid Cupid"
+artist = "Red Velvet"
+duration = "3:29"
+streams = 4714956
+
+[[songs]]
+title = "Take It Slow"
+artist = "Red Velvet"
+duration = "3:31"
+streams = 7142909
+
+[[songs]]
+title = "Candy"
+artist = "Red Velvet"
+duration = "4:22"
+streams = 7421313
+
+[[songs]]
+title = "Dumb Dumb"
+artist = "Red Velvet"
+duration = "3:22"
+streams = 106723936
+
+[[songs]]
+title = "Huff n Puff"
+artist = "Red Velvet"
+duration = "3:01"
+streams = 7083808
+
+[[songs]]
+title = "Campfire"
+artist = "Red Velvet"
+duration = "3:16"
+streams = 4996320
+
+[[songs]]
+title = "Red Dress"
+artist = "Red Velvet"
+duration = "3:02"
+streams = 7647981
+
+[[songs]]
+title = "Oh Boy"
+artist = "Red Velvet"
+duration = "3:08"
+streams = 12646550
+
+[[songs]]
+title = "Lady's Room"
+artist = "Red Velvet"
+duration = "3:15"
+streams = 5290135
+
+[[songs]]
+title = "Time Slip"
+artist = "Red Velvet"
+duration = "3:39"
+streams = 8501310
+
+[[songs]]
+title = "Don't U Wait No More"
+artist = "Red Velvet"
+duration = "2:51"
+streams = 5504102
+
+[[songs]]
+title = "Day 1"
+artist = "Red Velvet"
+duration = "3:26"
+streams = 78418078
+
+[[songs]]
+title = "Cool World"
+artist = "Red Velvet"
+duration = "4:05"
+streams = 5597064
+
+[[songs]]
+title = "Wish Tree"
+artist = "Red Velvet"
+duration = "3:58"
+streams = 4791384
+
+[[songs]]
+title = "One Of These Nights"
+artist = "Red Velvet"
+duration = "4:21"
+streams = 27121124
+
+[[songs]]
+title = "Cool Hot Sweet Love"
+artist = "Red Velvet"
+duration = "3:53"
+streams = 8601363
+
+[[songs]]
+title = "Light Me Up"
+artist = "Red Velvet"
+duration = "3:32"
+streams = 6217673
+
+[[songs]]
+title = "First Time"
+artist = "Red Velvet"
+duration = "4:02"
+streams = 4554100
+
+[[songs]]
+title = "Rose Scent Breeze"
+artist = "Red Velvet"
+duration = "4:52"
+streams = 3075570
+
+[[songs]]
+title = "Russian Roulette"
+artist = "Red Velvet"
+duration = "3:31"
+streams = 272113873
+
+[[songs]]
+title = "Lucky Girl"
+artist = "Red Velvet"
+duration = "3:23"
+streams = 8821817
+
+[[songs]]
+title = "Bad Dracula"
+artist = "Red Velvet"
+duration = "3:08"
+streams = 6898737
+
+[[songs]]
+title = "Sunny Afternoon"
+artist = "Red Velvet"
+duration = "4:00"
+streams = 5861406
+
+[[songs]]
+title = "Fool"
+artist = "Red Velvet"
+duration = "3:53"
+streams = 5628332
+
+[[songs]]
+title = "Some Love"
+artist = "Red Velvet"
+duration = "3:16"
+streams = 4537790
+
+[[songs]]
+title = "My Dear"
+artist = "Red Velvet"
+duration = "3:34"
+streams = 5994656
+
+[[songs]]
+title = "Rookie"
+artist = "Red Velvet"
+duration = "3:17"
+streams = 48312369
+
+[[songs]]
+title = "Little Little"
+artist = "Red Velvet"
+duration = "3:59"
+streams = 9173457
+
+[[songs]]
+title = "Happily Ever After"
+artist = "Red Velvet"
+duration = "3:21"
+streams = 6743196
+
+[[songs]]
+title = "Talk To Me"
+artist = "Red Velvet"
+duration = "3:32"
+streams = 14610829
+
+[[songs]]
+title = "Body Talk"
+artist = "Red Velvet"
+duration = "3:39"
+streams = 7142230
+
+[[songs]]
+title = "Last Love"
+artist = "Red Velvet"
+duration = "4:54"
+streams = 3466485
+
+[[songs]]
+title = "Would U"
+artist = "Red Velvet"
+duration = "3:23"
+streams = 14413396
+
+[[songs]]
+title = "Red Flavor"
+artist = "Red Velvet"
+duration = "3:11"
+streams = 232218088
+
+[[songs]]
+title = "You Better Know"
+artist = "Red Velvet"
+duration = "4:10"
+streams = 18172389
+
+[[songs]]
+title = "Zoo"
+artist = "Red Velvet"
+duration = "3:24"
+streams = 13993153
+
+[[songs]]
+title = "Mojito"
+artist = "Red Velvet"
+duration = "3:04"
+streams = 5784175
+
+[[songs]]
+title = "Hear The Sea"
+artist = "Red Velvet"
+duration = "3:22"
+streams = 8491113
+
+[[songs]]
+title = "Rebirth"
+artist = "Red Velvet"
+duration = "3:33"
+streams = 6404019
+
+[[songs]]
+title = "Peek-A-Boo"
+artist = "Red Velvet"
+duration = "3:09"
+streams = 252907514
+
+[[songs]]
+title = "Look"
+artist = "Red Velvet"
+duration = "4:05"
+streams = 20754306
+
+[[songs]]
+title = "I Just"
+artist = "Red Velvet"
+duration = "3:08"
+streams = 21461323
+
+[[songs]]
+title = "Kingdom Come"
+artist = "Red Velvet"
+duration = "3:30"
+streams = 34400628
+
+[[songs]]
+title = "My Second Date"
+artist = "Red Velvet"
+duration = "3:14"
+streams = 11084494
+
+[[songs]]
+title = "Attaboy"
+artist = "Red Velvet"
+duration = "3:16"
+streams = 9067842
+
+[[songs]]
+title = "Perfect 10"
+artist = "Red Velvet"
+duration = "3:29"
+streams = 12048287
+
+[[songs]]
+title = "About Love"
+artist = "Red Velvet"
+duration = "3:25"
+streams = 12572557
+
+[[songs]]
+title = "Moonlight Melody"
+artist = "Red Velvet"
+duration = "3:40"
+streams = 9964604
+
+[[songs]]
+title = "Bad Boy"
+artist = "Red Velvet"
+duration = "3:30"
+streams = 380813833
+
+[[songs]]
+title = "All Right"
+artist = "Red Velvet"
+duration = "3:49"
+streams = 8441369
+
+[[songs]]
+title = "Time To Love"
+artist = "Red Velvet"
+duration = "3:15"
+streams = 10414295
+
+[[songs]]
+title = "Power Up"
+artist = "Red Velvet"
+duration = "3:22"
+streams = 92874146
+
+[[songs]]
+title = "With You"
+artist = "Red Velvet"
+duration = "3:27"
+streams = 6409849
+
+[[songs]]
+title = "Mr. E"
+artist = "Red Velvet"
+duration = "3:38"
+streams = 5074334
+
+[[songs]]
+title = "Mosquito"
+artist = "Red Velvet"
+duration = "3:11"
+streams = 5391661
+
+[[songs]]
+title = "Hit That Drum"
+artist = "Red Velvet"
+duration = "3:12"
+streams = 6302605
+
+[[songs]]
+title = "Blue Lemonade"
+artist = "Red Velvet"
+duration = "3:16"
+streams = 14233767
+
+[[songs]]
+title = "RBB (Really Bad Boy)"
+artist = "Red Velvet"
+duration = "3:08"
+streams = 69156395
+
+[[songs]]
+title = "Butterflies"
+artist = "Red Velvet"
+duration = "3:29"
+streams = 15613943
+
+[[songs]]
+title = "So Good"
+artist = "Red Velvet"
+duration = "3:26"
+streams = 14281482
+
+[[songs]]
+title = "Sassy Me"
+artist = "Red Velvet"
+duration = "3:06"
+streams = 8418499
+
+[[songs]]
+title = "Taste"
+artist = "Red Velvet"
+duration = "3:04"
+streams = 4762651
+
+[[songs]]
+title = "Zimzalabim"
+artist = "Red Velvet"
+duration = "3:10"
+streams = 98944973
+
+[[songs]]
+title = "Sunny Side Up!"
+artist = "Red Velvet"
+duration = "3:23"
+streams = 27354809
+
+[[songs]]
+title = "Milkshake"
+artist = "Red Velvet"
+duration = "3:30"
+streams = 10518379
+
+[[songs]]
+title = "Bing Bing"
+artist = "Red Velvet"
+duration = "3:22"
+streams = 8083147
+
+[[songs]]
+title = "Parade"
+artist = "Red Velvet"
+duration = "3:13"
+streams = 8179637
+
+[[songs]]
+title = "LP"
+artist = "Red Velvet"
+duration = "3:27"
+streams = 15818103
+
+[[songs]]
+title = "Umpah Umpah"
+artist = "Red Velvet"
+duration = "3:40"
+streams = 43257173
+
+[[songs]]
+title = "Carpool"
+artist = "Red Velvet"
+duration = "3:26"
+streams = 9071523
+
+[[songs]]
+title = "Love Is The Way"
+artist = "Red Velvet"
+duration = "3:31"
+streams = 10350387
+
+[[songs]]
+title = "Jumpin'"
+artist = "Red Velvet"
+duration = "3:35"
+streams = 7875927
+
+[[songs]]
+title = "Ladies Night"
+artist = "Red Velvet"
+duration = "3:56"
+streams = 11403019
+
+[[songs]]
+title = "Eyes Locked, Hands Locked"
+artist = "Red Velvet"
+duration = "4:10"
+streams = 14850842
+
+[[songs]]
+title = "Psycho"
+artist = "Red Velvet"
+duration = "3:30"
+streams = 581727359
+
+[[songs]]
+title = "In & Out"
+artist = "Red Velvet"
+duration = "3:12"
+streams = 34381284
+
+[[songs]]
+title = "Remember Forever"
+artist = "Red Velvet"
+duration = "3:07"
+streams = 12148371
+
+[[songs]]
+title = "La Rouge"
+artist = "Red Velvet"
+duration = "3:09"
+streams = 7759758
+
+[[songs]]
+title = "Milky Way"
+artist = "Red Velvet"
+duration = "3:37"
+streams = 9074966
+
+[[songs]]
+title = "Queendom"
+artist = "Red Velvet"
+duration = "3:01"
+streams = 144408174
+
+[[songs]]
+title = "Pose"
+artist = "Red Velvet"
+duration = "3:20"
+streams = 24136239
+
+[[songs]]
+title = "Knock On Wood"
+artist = "Red Velvet"
+duration = "3:40"
+streams = 10487996
+
+[[songs]]
+title = "Better Be"
+artist = "Red Velvet"
+duration = "3:00"
+streams = 7742507
+
+[[songs]]
+title = "Pushin' N Pullin'"
+artist = "Red Velvet"
+duration = "3:03"
+streams = 10786198
+
+[[songs]]
+title = "Hello, Sunset"
+artist = "Red Velvet"
+duration = "3:30"
+streams = 15994513
+
+[[songs]]
+title = "Feel My Rhythm"
+artist = "Red Velvet"
+duration = "3:30"
+streams = 191447199
+
+[[songs]]
+title = "Rainbow Halo"
+artist = "Red Velvet"
+duration = "3:28"
+streams = 10282558
+
+[[songs]]
+title = "Beg For Me"
+artist = "Red Velvet"
+duration = "3:32"
+streams = 14711162
+
+[[songs]]
+title = "BAMBOLEO"
+artist = "Red Velvet"
+duration = "3:28"
+streams = 24543677
+
+[[songs]]
+title = "Good, Bad, Ugly"
+artist = "Red Velvet"
+duration = "3:01"
+streams = 8582440
+
+[[songs]]
+title = "In My Dreams"
+artist = "Red Velvet"
+duration = "3:24"
+streams = 56514304
+favourite_source = "https://www.billboard.com/music/music-news/red-velvet-interview-feel-my-rhythm-album-1235049504/ — Billboard 2022 Feel My Rhythm interview: Irene names In My Dreams her favourite track, citing its slow R&B feel and orgel sound"
+
+[[songs]]
+title = "Birthday"
+artist = "Red Velvet"
+duration = "3:36"
+streams = 34673548
+
+[[songs]]
+title = "BYE BYE"
+artist = "Red Velvet"
+duration = "3:16"
+streams = 28488296
+
+[[songs]]
+title = "On A Ride"
+artist = "Red Velvet"
+duration = "3:19"
+streams = 9925419
+
+[[songs]]
+title = "ZOOM"
+artist = "Red Velvet"
+duration = "3:04"
+streams = 14953299
+
+[[songs]]
+title = "Celebrate"
+artist = "Red Velvet"
+duration = "2:44"
+streams = 7918012
+
+[[songs]]
+title = "Chill Kill"
+artist = "Red Velvet"
+duration = "3:34"
+streams = 54498402
+
+[[songs]]
+title = "Knock Knock (Who's There?)"
+artist = "Red Velvet"
+duration = "3:21"
+streams = 10994681
+
+[[songs]]
+title = "Underwater"
+artist = "Red Velvet"
+duration = "3:25"
+streams = 16752307
+
+[[songs]]
+title = "Will I Ever See You Again?"
+artist = "Red Velvet"
+duration = "3:11"
+streams = 10527283
+
+[[songs]]
+title = "Nightmare"
+artist = "Red Velvet"
+duration = "3:25"
+streams = 7488133
+
+[[songs]]
+title = "Iced Coffee"
+artist = "Red Velvet"
+duration = "3:18"
+streams = 7835205
+
+[[songs]]
+title = "One Kiss"
+artist = "Red Velvet"
+duration = "3:19"
+streams = 7209039
+
+[[songs]]
+title = "Bulldozer"
+artist = "Red Velvet"
+duration = "2:40"
+streams = 5876278
+
+[[songs]]
+title = "Wings"
+artist = "Red Velvet"
+duration = "3:43"
+streams = 4791859
+
+[[songs]]
+title = "Scenery"
+artist = "Red Velvet"
+duration = "3:29"
+streams = 4894528
+
+[[songs]]
+title = "Cosmic"
+artist = "Red Velvet"
+duration = "3:45"
+streams = 112706844
+
+[[songs]]
+title = "Sunflower"
+artist = "Red Velvet"
+duration = "3:16"
+streams = 9837747
+
+[[songs]]
+title = "Last Drop"
+artist = "Red Velvet"
+duration = "3:23"
+streams = 9663062
+
+[[songs]]
+title = "Love Arcade"
+artist = "Red Velvet"
+duration = "2:56"
+streams = 6743757
+
+[[songs]]
+title = "Bubble"
+artist = "Red Velvet"
+duration = "3:28"
+streams = 6347828
+
+[[songs]]
+title = "Night Drive"
+artist = "Red Velvet"
+duration = "3:19"
+streams = 6891816
+
+[[songs]]
+title = "Sweet Dreams"
+artist = "Red Velvet"
+duration = "3:09"
+streams = 6117752
+
+[[songs]]
+title = "Surfin' Boy"
+artist = "Red Velvet"
+duration = "2:48"
+streams = 13745961
+
+[[songs]]
+title = "Hot Girls Cold Vibe"
+artist = "Red Velvet"
+duration = "3:39"
+streams = 2018120
+
+[[songs]]
+title = "Orchestra"
+artist = "Red Velvet"
+duration = "2:57"
+streams = 3783973
+
+[[songs]]
+title = "Hula Hoop"
+artist = "Red Velvet"
+duration = "2:33"
+streams = 2110699
+
+[[songs]]
+title = "Hawaii"
+artist = "Red Velvet"
+duration = "3:18"
+streams = 1531420
+
+# --- Irene & Seulgi ---
+[[songs]]
+title = "Monster"
+artist = "Irene & Seulgi"
+duration = "2:58"
+streams = 159057641
+
+[[songs]]
+title = "Naughty"
+artist = "Irene & Seulgi"
+duration = "3:18"
+streams = 60293027
+
+[[songs]]
+title = "Diamond"
+artist = "Irene & Seulgi"
+duration = "3:16"
+streams = 7207431
+
+[[songs]]
+title = "Feel Good"
+artist = "Irene & Seulgi"
+duration = "3:13"
+streams = 9181058
+
+[[songs]]
+title = "Jelly"
+artist = "Irene & Seulgi"
+duration = "3:12"
+streams = 7700640
+
+[[songs]]
+title = "Uncover"
+artist = "Irene & Seulgi"
+duration = "3:41"
+streams = 5496614
+
+[[songs]]
+title = "TILT"
+artist = "Irene & Seulgi"
+duration = "3:04"
+streams = 11868526
+
+[[songs]]
+title = "What's Your Problem?"
+artist = "Irene & Seulgi"
+duration = "2:55"
+streams = 2268633
+
+[[songs]]
+title = "Irresistible"
+artist = "Irene & Seulgi"
+duration = "2:57"
+streams = 2705285
+
+[[songs]]
+title = "Girl Next Door"
+artist = "Irene & Seulgi"
+duration = "2:53"
+streams = 3396669
+
+[[songs]]
+title = "Trampoline"
+artist = "Irene & Seulgi"
+duration = "2:36"
+streams = 2591122
+
+[[songs]]
+title = "Heaven"
+artist = "Irene & Seulgi"
+duration = "3:00"
+streams = 3362065
+
+# --- Irene ---
+[[songs]]
+title = "Like A Flower"
+artist = "Irene"
+duration = "3:12"
+streams = 18438103
+
+[[songs]]
+title = "Summer Rain"
+artist = "Irene"
+duration = "3:31"
+streams = 3551781
+favourite_source = "https://www.dipe.co.kr/2312144 — 2024-11-26 solo debut Q&A: \"My favorite is Summer Rain. The bittersweet emotion I felt when I first heard it remains unforgettable.\""
+
+[[songs]]
+title = "Calling Me Back"
+artist = "Irene"
+duration = "2:59"
+streams = 2394742
+
+[[songs]]
+title = "Strawberry Silhouette"
+artist = "Irene"
+duration = "2:56"
+streams = 2904272
+
+[[songs]]
+title = "Start Line"
+artist = "Irene"
+duration = "2:58"
+streams = 1889075
+
+[[songs]]
+title = "Winter Wish"
+artist = "Irene"
+duration = "2:55"
+streams = 1824968
+
+[[songs]]
+title = "Ka-Ching"
+artist = "Irene"
+duration = "2:53"
+streams = 2186381
+
+[[songs]]
+title = "I Feel Pretty"
+artist = "Irene"
+duration = "2:43"
+streams = 1570219
+
+[[songs]]
+title = "Biggest Fan"
+artist = "Irene"
+duration = "2:48"
+streams = 706217
+
+[[songs]]
+title = "Best Believe"
+artist = "Irene"
+duration = "2:45"
+streams = 277600
+
+[[songs]]
+title = "Don't Wanna Get Up"
+artist = "Irene"
+duration = "3:00"
+streams = 241147
+favourite_source = "https://www.koreatimes.co.kr/entertainment/k-pop/20260330/red-velvets-irene-releases-first-full-length-album — 2026-03-30: \"Irene singled out Don't Wanna Get Up and Million Miles Away as personal favorites\""
+
+[[songs]]
+title = "Face To Face"
+artist = "Irene"
+duration = "3:24"
+streams = 217121
+
+[[songs]]
+title = "Million Miles Away"
+artist = "Irene"
+duration = "2:55"
+streams = 204666
+favourite_source = "https://www.koreatimes.co.kr/entertainment/k-pop/20260330/red-velvets-irene-releases-first-full-length-album — 2026-03-30: \"Irene singled out Don't Wanna Get Up and Million Miles Away as personal favorites\""
+
+[[songs]]
+title = "Love Can Make A Way"
+artist = "Irene"
+duration = "3:28"
+streams = 188141
+
+[[songs]]
+title = "SPIT IT OUT"
+artist = "Irene"
+duration = "2:56"
+streams = 181473
+
+[[songs]]
+title = "Black Halo"
+artist = "Irene"
+duration = "2:45"
+streams = 184087
+
+[[songs]]
+title = "MTV (My Timeless Video)"
+artist = "Irene"
+duration = "3:02"
+streams = 169642
+
+[[songs]]
+title = "Wasteland"
+artist = "Irene"
+duration = "3:08"
+streams = 161749
+
+# --- Wendy ---
+[[songs]]
+title = "When This Rain Stops"
+artist = "Wendy"
+duration = "4:04"
+streams = 27336286
+member_solo = true
+
+[[songs]]
+title = "Like Water"
+artist = "Wendy"
+duration = "4:21"
+streams = 40529226
+member_solo = true
+
+[[songs]]
+title = "Why Can't You Love Me?"
+artist = "Wendy"
+duration = "2:48"
+streams = 8797069
+member_solo = true
+
+[[songs]]
+title = "The Road"
+artist = "Wendy"
+duration = "4:15"
+streams = 5475073
+member_solo = true
+
+[[songs]]
+title = "Best Friend"
+artist = "Wendy"
+duration = "3:30"
+streams = 8825765
+member_solo = true
+
+[[songs]]
+title = "Airport Goodbyes"
+artist = "Wendy"
+duration = "4:07"
+streams = 6491272
+member_solo = true
+
+[[songs]]
+title = "Wish You Hell"
+artist = "Wendy"
+duration = "2:50"
+streams = 21764626
+member_solo = true
+
+[[songs]]
+title = "His Car Isn't Yours"
+artist = "Wendy"
+duration = "3:04"
+streams = 14795416
+member_solo = true
+
+[[songs]]
+title = "Best Ever"
+artist = "Wendy"
+duration = "3:08"
+streams = 2621972
+member_solo = true
+
+[[songs]]
+title = "Better Judgement"
+artist = "Wendy"
+duration = "2:49"
+streams = 2954550
+member_solo = true
+
+[[songs]]
+title = "Queen Of The Party"
+artist = "Wendy"
+duration = "3:06"
+streams = 3414572
+member_solo = true
+
+[[songs]]
+title = "Vermilion"
+artist = "Wendy"
+duration = "3:11"
+streams = 2966109
+member_solo = true
+
+[[songs]]
+title = "Fireproof"
+artist = "Wendy"
+duration = "2:54"
+streams = 1225067
+member_solo = true
+
+[[songs]]
+title = "Sunkiss"
+artist = "Wendy"
+duration = "2:58"
+streams = 4294922
+member_solo = true
+
+[[songs]]
+title = "EXISTENTIAL CRISIS"
+artist = "Wendy"
+duration = "2:23"
+streams = 1422818
+member_solo = true
+
+[[songs]]
+title = "Hate²"
+artist = "Wendy"
+duration = "3:08"
+streams = 1663739
+member_solo = true
+
+[[songs]]
+title = "Chapter You"
+artist = "Wendy"
+duration = "3:09"
+streams = 2276804
+member_solo = true
+
+[[songs]]
+title = "Believe"
+artist = "Wendy"
+duration = "2:54"
+streams = 1131230
+member_solo = true
+
+[[songs]]
+title = "Special Dust"
+artist = "Wendy"
+duration = "3:04"
+member_solo = true
+
+[[songs]]
+title = "Before Sunrise"
+artist = "Wendy"
+duration = "3:20"
+member_solo = true
+
+[[songs]]
+title = "Timeline"
+artist = "Wendy"
+duration = "3:31"
+member_solo = true
+
+[[songs]]
+title = "WORST"
+artist = "Wendy"
+duration = "2:36"
+member_solo = true
+
+[[songs]]
+title = "Shadows"
+artist = "Wendy"
+duration = "2:36"
+member_solo = true
+
+[[songs]]
+title = "Golden Hour"
+artist = "Wendy"
+duration = "2:39"
+member_solo = true
+
+# --- Seulgi ---
+[[songs]]
+title = "28 Reasons"
+artist = "Seulgi"
+duration = "3:09"
+streams = 87975441
+member_solo = true
+
+[[songs]]
+title = "Dead Man Runnin'"
+artist = "Seulgi"
+duration = "3:19"
+streams = 11701382
+member_solo = true
+
+[[songs]]
+title = "Bad Boy, Sad Girl"
+artist = "Seulgi"
+duration = "2:57"
+streams = 10960475
+member_solo = true
+
+[[songs]]
+title = "Anywhere But Home"
+artist = "Seulgi"
+duration = "3:21"
+streams = 30767989
+member_solo = true
+
+[[songs]]
+title = "Los Angeles"
+artist = "Seulgi"
+duration = "3:42"
+streams = 7150847
+member_solo = true
+
+[[songs]]
+title = "Crown"
+artist = "Seulgi"
+duration = "3:15"
+streams = 6275248
+member_solo = true
+
+[[songs]]
+title = "Baby, Not Baby"
+artist = "Seulgi"
+duration = "3:13"
+streams = 15539846
+member_solo = true
+
+[[songs]]
+title = "Better Dayz"
+artist = "Seulgi"
+duration = "3:01"
+streams = 2542256
+member_solo = true
+
+[[songs]]
+title = "Rollin' (With My Homies)"
+artist = "Seulgi"
+duration = "3:11"
+streams = 2011796
+member_solo = true
+
+[[songs]]
+title = "Whatever"
+artist = "Seulgi"
+duration = "3:05"
+streams = 2030494
+member_solo = true
+
+[[songs]]
+title = "Praying"
+artist = "Seulgi"
+duration = "3:05"
+streams = 4745059
+member_solo = true
+
+[[songs]]
+title = "Weakness"
+artist = "Seulgi"
+duration = "2:47"
+streams = 2181348
+member_solo = true
+
+# --- Joy ---
+[[songs]]
+title = "Hello"
+artist = "Joy"
+duration = "3:38"
+streams = 78768591
+member_solo = true
+
+[[songs]]
+title = "Je T'aime"
+artist = "Joy"
+duration = "4:21"
+streams = 15461165
+member_solo = true
+
+[[songs]]
+title = "Day By Day"
+artist = "Joy"
+duration = "4:10"
+streams = 6922369
+member_solo = true
+
+[[songs]]
+title = "If Only"
+artist = "Joy"
+duration = "3:48"
+streams = 4089394
+member_solo = true
+
+[[songs]]
+title = "Happy Birthday To You"
+artist = "Joy"
+duration = "2:54"
+streams = 5393987
+member_solo = true
+
+[[songs]]
+title = "Be There For You"
+artist = "Joy"
+duration = "3:56"
+streams = 2978833
+member_solo = true
+
+[[songs]]
+title = "Love Splash!"
+artist = "Joy"
+duration = "3:09"
+streams = 3107618
+member_solo = true
+
+[[songs]]
+title = "Get Up And Dance"
+artist = "Joy"
+duration = "3:09"
+streams = 676690
+member_solo = true
+
+[[songs]]
+title = "La Vie En Bleu"
+artist = "Joy"
+duration = "3:16"
+streams = 870842
+member_solo = true
+
+[[songs]]
+title = "Unwritten Page"
+artist = "Joy"
+duration = "3:03"
+streams = 624553
+member_solo = true
+
+[[songs]]
+title = "Scent Of Green"
+artist = "Joy"
+duration = "3:13"
+streams = 705938
+member_solo = true
+
+[[songs]]
+title = "Cuddle"
+artist = "Joy"
+duration = "3:50"
+streams = 495246
+member_solo = true
+
+# --- Yeri ---
+[[songs]]
+title = "Dear Diary"
+artist = "Yeri"
+duration = "3:38"
+member_solo = true
+
