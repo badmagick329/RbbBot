@@ -10,6 +10,7 @@ from rbb_bot.application.releases.lookup import (
     FindVideos,
     ListReleases,
     SearchTermMissing,
+    WaitForRefresh,
 )
 from rbb_bot.cogs.kpop_cog import KpopCog
 from rbb_bot.views.releases import ReleasesView, VideoList
@@ -146,16 +147,59 @@ async def test_release_name_matches_the_album_title_too():
     assert found.releases == (by_album,)
 
 
-def kpop_cog(*releases):
+class FakeClock:
+    """Stands in for asyncio.sleep so the refresh wait runs without real time passing."""
+
+    def __init__(self):
+        self.now = 0.0
+
+    async def sleep(self, seconds):
+        self.now += seconds
+
+
+def kpop_cog(*releases, refresh_ends_at=0.0):
+    clock = FakeClock()
     return SimpleNamespace(
         bot=SimpleNamespace(logger=Mock()),
         scraper=SimpleNamespace(updating=False),
         repository=FakeCatalogue(*releases),
+        clock=clock,
+        wait_for_refresh=WaitForRefresh(
+            lambda: clock.now < refresh_ends_at, sleep=clock.sleep
+        ),
     )
 
 
 def context():
     return SimpleNamespace(typing=nullcontext, send=AsyncMock())
+
+
+async def test_comebacks_answers_to_its_prefix_aliases():
+    assert sorted(KpopCog.comebacks.aliases) == ["cb", "cbs", "comeback"]
+
+
+async def test_comebacks_waits_for_a_refresh_that_finishes_within_five_seconds():
+    cog = kpop_cog(listing(date.today()), refresh_ends_at=2)
+    ctx = context()
+
+    await KpopCog.comebacks.callback(cog, ctx)
+
+    assert cog.clock.now == 2
+    cog.bot.logger.error.assert_not_called()
+    ctx.send.assert_awaited_once()
+    assert "embed" in ctx.send.await_args.kwargs
+
+
+async def test_comebacks_stops_waiting_after_five_seconds_and_answers_anyway():
+    cog = kpop_cog(listing(date.today()), refresh_ends_at=60)
+    ctx = context()
+
+    await KpopCog.comebacks.callback(cog, ctx)
+
+    assert cog.clock.now == 5
+    cog.bot.logger.error.assert_called_once_with("Scraper is taking too long to update")
+    ctx.send.assert_awaited_once()
+    assert "embed" in ctx.send.await_args.kwargs
 
 
 async def test_comebacks_announce_the_fallback_before_the_older_releases():

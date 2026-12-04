@@ -1,6 +1,7 @@
+import asyncio
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Callable
+from typing import Awaitable, Callable
 
 import pendulum
 
@@ -13,6 +14,40 @@ from rbb_bot.application.releases.contracts import (
 # `comebacks` without a start date shows releases from this many days ago onwards,
 # so a release from the last couple of days still shows up.
 RECENT_DAYS = 2
+
+# Longest `comebacks` keeps the requester waiting for a running release refresh.
+REFRESH_WAIT_SECONDS = 5
+
+
+class WaitForRefresh:
+    """Hold a release lookup back while a refresh rewrites the stored releases.
+
+    A refresh replaces the release list in place, so a lookup during it can read a
+    half-refreshed list. The wait is capped so a stuck refresh never blocks the
+    requester: after the cap the lookup answers from whatever is stored.
+    """
+
+    def __init__(
+        self,
+        refreshing: Callable[[], bool],
+        sleep: Callable[[float], Awaitable[object]] = asyncio.sleep,
+        timeout: float = REFRESH_WAIT_SECONDS,
+        poll: float = 1,
+    ):
+        self.refreshing = refreshing
+        self.sleep = sleep
+        self.timeout = timeout
+        self.poll = poll
+
+    async def execute(self) -> bool:
+        """Return False when the refresh was still running at the cap."""
+        waited = 0.0
+        while self.refreshing():
+            if waited >= self.timeout:
+                return False
+            await self.sleep(self.poll)
+            waited += self.poll
+        return True
 
 
 class SearchTermMissing(Exception):

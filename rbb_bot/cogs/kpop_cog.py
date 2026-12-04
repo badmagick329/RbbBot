@@ -14,6 +14,7 @@ from rbb_bot.application.releases.lookup import (
     FindVideos,
     ListReleases,
     SearchTermMissing,
+    WaitForRefresh,
 )
 from rbb_bot.application.wins.latest import (
     InvalidArtist,
@@ -50,6 +51,7 @@ class KpopCog(Cog):
             logger=self.bot.logger,
             creds=self.bot.creds,
         )
+        self.wait_for_refresh = WaitForRefresh(lambda: self.scraper.updating)
 
     @tasks.loop(hours=6)
     async def update_comebacks_task(self) -> None:
@@ -188,7 +190,7 @@ class KpopCog(Cog):
         view.message = await ctx.send(embed=view.embed, view=view)
 
     @commands.hybrid_command(
-        brief="Show recent and upcoming releases", alias=["cbs", "cb", "comeback"]
+        brief="Show recent and upcoming releases", aliases=["cbs", "cb", "comeback"]
     )
     @commands.cooldown(2, 5, commands.BucketType.user)
     async def comebacks(
@@ -213,14 +215,9 @@ class KpopCog(Cog):
         start_date: str
              Show releases from this date onwards. Earliest=2018-01-01 (Optional)
         """
-        waited = 0
         async with ctx.typing():
-            while self.scraper.updating:
-                await asyncio.sleep(1)
-                waited += 1
-                if waited > 4:
-                    self.bot.logger.error("Scraper is taking too long to update")
-                break
+            if not await self.wait_for_refresh.execute():
+                self.bot.logger.error("Scraper is taking too long to update")
 
         criteria = ReleaseFilter(
             artist=artist, title_or_album=release_name, release_type=release_type
