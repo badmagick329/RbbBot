@@ -8,8 +8,8 @@ from typing import Protocol
 class Submitter:
     """The stored user behind a source submission.
 
-    `cached_username` is the name stored at their first submission, not their current one;
-    confirmation posts and `source find` show it.
+    `cached_username` is the name they had at their latest submission attempt, refreshed
+    then so a rename reaches `source find` credits; confirmation posts show it too.
     """
 
     id: int
@@ -110,7 +110,7 @@ class ReactionsRejected(Exception):
 
 class SourceRepository(Protocol):
     async def register_submitter(self, user_id: int, username: str) -> Submitter:
-        """Create the user on first submission; cache `username` only when none is stored."""
+        """Create the user on first submission; store `username` whenever it changed."""
 
     async def exists(self, emote: str) -> bool: ...
 

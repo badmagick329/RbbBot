@@ -51,8 +51,7 @@ class FakeRepository:
 
     async def register_submitter(self, user_id, username):
         user = self.users.setdefault(user_id, [username, None])
-        if not user[0]:
-            user[0] = username
+        user[0] = username
         return Submitter(user_id, user[0], (user[1] or {}).get("source") == "blacklist")
 
     async def exists(self, emote):
@@ -64,8 +63,9 @@ class FakeRepository:
         self.records.append((submission, post))
 
     async def sources(self, emote):
+        # Credits read the user's stored name now, as the database join does.
         return tuple(
-            RecordedSource(s.details, s.submitter.id, s.submitter.cached_username)
+            RecordedSource(s.details, s.submitter.id, self.users[s.submitter.id][0])
             for s, post in sorted(self.records, key=lambda r: r[1].id)
             if s.emote == emote
         )
@@ -247,12 +247,22 @@ async def test_blacklisted_submitter_is_refused_but_still_registered():
     assert posts.events == []
 
 
-async def test_submitter_keeps_the_name_cached_at_their_first_submission():
-    repository = FakeRepository(users={12: ["old-name", None]})
+async def test_renamed_submitter_is_credited_by_their_new_name_after_submitting_again():
+    repository = FakeRepository(
+        users={12: ["old-name", None]},
+        records=[
+            (submission(details("https://a.co"), submitter(12, "old-name")), POST)
+        ],
+    )
 
-    await submit(repository).add(request(submitter_name="new-name"), accepting())
+    await submit(repository).edit(
+        request(event="Show", submitter_name="new-name"), accepting()
+    )
 
-    assert repository.records[0][0].submitter.cached_username == "old-name"
+    assert repository.records[1][0].submitter.cached_username == "new-name"
+    assert (await FindSource(repository).execute(EMOTE)).submitter_names == (
+        "new-name",
+    )
 
 
 async def test_adding_an_emote_that_has_a_source_is_refused_but_editing_adds_another():
@@ -361,6 +371,7 @@ async def test_rejected_reactions_keep_the_submission_and_are_logged():
 async def test_find_merges_newer_fields_over_older_and_credits_each_submitter_once():
     first, second = submitter(12, "fan"), submitter(13, "other")
     repository = FakeRepository(
+        users={12: ["fan", None], 13: ["other", None]},
         records=[
             (submission(details(None, "Edit", None), second), PublishedPost(3, "")),
             (
@@ -372,7 +383,7 @@ async def test_find_merges_newer_fields_over_older_and_credits_each_submitter_on
                 submission(details("https://b.co"), first, "<:x:1>"),
                 PublishedPost(4, ""),
             ),
-        ]
+        ],
     )
 
     lookup = await FindSource(repository).execute(EMOTE)
@@ -386,7 +397,7 @@ async def test_find_returns_nothing_for_an_emote_without_submissions():
     assert await FindSource(FakeRepository()).execute(EMOTE) is None
 
 
-async def test_counts_prefer_current_names_merge_equal_names_and_rank_by_count():
+async def test_counts_keep_one_row_per_submitter_even_when_names_match():
     users = {12: ["a", None], 13: ["b", None], 14: ["gone", None]}
     records = [
         (submission(details(), submitter(user_id)), PublishedPost(i, ""))
@@ -397,7 +408,7 @@ async def test_counts_prefer_current_names_merge_equal_names_and_rank_by_count()
 
     counts = await CountSubmissions(repository, current.get).execute()
 
-    assert counts == (("same", 3), ("gone", 3))
+    assert counts == (("gone", 3), ("same", 2), ("same", 1))
 
 
 # Moderating

@@ -34,14 +34,17 @@ def submission(user_id, details, emote=EMOTE):
     )
 
 
-async def test_registering_creates_the_user_and_caches_only_a_missing_name(
+async def test_registering_creates_the_user_and_stores_their_latest_name(
     test_database,
 ):
     repo = TortoiseSourceRepository()
     await DiscordUser.create(id=13, blacklist={"source": "blacklist"})
 
     assert await repo.register_submitter(12, "fan") == Submitter(12, "fan", False)
-    assert await repo.register_submitter(12, "renamed") == Submitter(12, "fan", False)
+    assert await repo.register_submitter(12, "renamed") == Submitter(
+        12, "renamed", False
+    )
+    assert (await DiscordUser.get(id=12)).cached_username == "renamed"
     assert await repo.register_submitter(13, "late") == Submitter(13, "late", True)
     stored = await DiscordUser.get(id=13)
     assert stored.cached_username == "late"
@@ -117,3 +120,17 @@ async def test_submitting_through_postgres_is_found_by_emote(test_database):
     assert lookup.event == "Show"
     assert lookup.source_date == date(2024, 1, 1)
     assert lookup.submitter_names == ("fan", "other")
+
+
+async def test_renamed_submitter_is_credited_by_their_new_name_on_old_submissions(
+    test_database,
+):
+    repo = TortoiseSourceRepository()
+    use_case = SubmitSource(repo, FakeEmoteImages(), FakePosts(), logger=None)
+    await use_case.add(request(), accepting())
+
+    await use_case.edit(request(event="Show", submitter_name="renamed"), accepting())
+
+    lookup = await FindSource(repo).execute("<:wave:123>")
+    assert lookup.submitter_names == ("renamed",)
+    assert await repo.tallies() == (SubmitterTally(12, "renamed", 2),)

@@ -40,8 +40,9 @@ class FindSource:
 class CountSubmissions:
     """Rank submitters by how many submissions they made.
 
-    Counts are keyed by display name, preferring the name Discord currently shows over the
-    cached one, so two submitters showing the same name share a row.
+    Each submitter gets their own row, labelled with the name Discord currently shows, else
+    the cached one. Two rows may share a name: names are labels, not identities, and a
+    stale cached name can match someone else's.
     """
 
     def __init__(
@@ -53,10 +54,10 @@ class CountSubmissions:
         self.current_name = current_name
 
     async def execute(self) -> tuple[tuple[str | None, int], ...]:
-        counts = {}
+        rows = []
         for tally in await self.repository.tallies():
             name = self.current_name(tally.submitter_id)
             if name is None:
                 name = tally.cached_username
-            counts[name] = counts.get(name, 0) + tally.submissions
-        return tuple(sorted(counts.items(), key=lambda item: item[1], reverse=True))
+            rows.append((name, tally.submissions))
+        return tuple(sorted(rows, key=lambda row: row[1], reverse=True))

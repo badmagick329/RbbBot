@@ -33,7 +33,7 @@ class TortoiseSourceRepository:
         user, _ = await DiscordUser.get_or_create(
             id=user_id, defaults={"cached_username": username}
         )
-        if not user.cached_username:
+        if user.cached_username != username:
             user.cached_username = username
             await user.save(update_fields=["cached_username_ciphertext"])
         return Submitter(user.id, user.cached_username, _is_blacklisted(user.blacklist))
