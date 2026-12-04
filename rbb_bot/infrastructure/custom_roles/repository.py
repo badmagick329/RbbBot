@@ -47,6 +47,6 @@ class TortoiseCustomRoleRepository:
         rows = (
             await CustomRole.filter(owner__id=owner_id)
             .distinct()
-            .values_list("guild_id", flat=True)
+            .values_list("guild__id", flat=True)
         )
         return tuple(rows)
