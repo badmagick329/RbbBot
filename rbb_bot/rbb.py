@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 
 import discord
-from discord import Activity, ActivityType, Message
+from discord import Message
 from discord.ext import commands
 from discord.ext.commands import Context
 from rbb_bot.lib.discord_log_handler import DiscordLogHandler
@@ -16,6 +16,9 @@ from rbb_bot.settings.config import get_discord_settings
 from rbb_bot.settings.config import get_kpopwins_settings
 from rbb_bot.application.wins.latest import LatestWins
 from rbb_bot.infrastructure.wins.client import KpopWinsClient
+from rbb_bot.application.status_rotation.rotation import StatusRotation
+from rbb_bot.infrastructure.status_rotation.catalogue_file import load_catalogue
+from rbb_bot.infrastructure.status_rotation.presence import StatusRotationTask
 from rbb_bot.application.guild_prefixes.prefixes import LoadGuildPrefixes
 from rbb_bot.infrastructure.guild_prefixes.repository import (
     TortoiseGuildPrefixRepository,
@@ -37,6 +40,9 @@ class RbbBot(commands.Bot):
         self.web_client = web_client
         self.latest_wins = LatestWins(
             KpopWinsClient(web_client, get_kpopwins_settings())
+        )
+        self.status_rotation = StatusRotationTask(
+            StatusRotation(load_catalogue()), self
         )
         # One instance for every cog, so repeat suppression spans all notice sources.
         self.guild_notices = ReportGuildNotice(
@@ -137,9 +143,7 @@ class RbbBot(commands.Bot):
         self.logger.debug("Disconnected!")
 
     async def on_ready(self):
-        await self.change_presence(
-            activity=Activity(type=ActivityType.listening, name="Like a flower")
-        )
+        await self.status_rotation.ready()
         if self.user:
             self.logger.info(f"Logged in as {self.user} ({self.user.id})")
         else:
@@ -160,6 +164,7 @@ class RbbBot(commands.Bot):
             if self.logging_task is not None:
                 self.logging_task.cancel()
                 await asyncio.gather(self.logging_task, return_exceptions=True)
+            await self.status_rotation.close()
             # Bot.close unloads cogs before closing Discord's own HTTP client.
             await super().close()
         finally:
