@@ -55,11 +55,6 @@ class DiscordCustomRoles:
     def role_names(self):
         return frozenset(role.name for role in self.guild.roles)
 
-    def sole_held_role_ids(self, member_id):
-        return frozenset(
-            role.id for role in self._member(member_id).roles if len(role.members) == 1
-        )
-
     async def create_role(self, name, color):
         role = await self.guild.create_role(
             name=name,
@@ -123,6 +118,17 @@ class DiscordCustomRoles:
         except discord.Forbidden:
             return ColourPlacement(forbidden=True)
         return ColourPlacement()
+
+
+class DiscordCustomRoleGuilds:
+    """The bot's current guilds, each viewed with no requesting member."""
+
+    def __init__(self, bot):
+        self.bot = bot
+
+    def get(self, guild_id):
+        guild = self.bot.get_guild(guild_id)
+        return None if guild is None else DiscordCustomRoles(guild)
 
 
 def _rank(role):

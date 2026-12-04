@@ -67,7 +67,11 @@ async def test_role_ownership_is_scoped_and_included_in_privacy_operations(
     assert (await UserDataService.export(10))["custom_roles"] == [
         {"role_id": 100, "guild_id": 1}
     ]
+    await repo.record(2, 10, 101)
+    await repo.record(2, 10, 102)
+    assert sorted(await repo.owner_guild_ids(10)) == [1, 2]
     await UserDataService.delete_user_data(10)
+    assert await repo.owner_guild_ids(10) == ()
     assert not await CustomRole.filter(role_id=100).exists()
     assert await CustomRole.filter(role_id=200).exists()
     await second.delete()

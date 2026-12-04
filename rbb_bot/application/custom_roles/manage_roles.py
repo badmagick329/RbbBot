@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from rbb_bot.application.custom_roles.contracts import (
     CustomRoleGuild,
+    CustomRoleGuilds,
     CustomRoleRefused,
     CustomRoleRepository,
     GuildRole,
@@ -12,12 +13,21 @@ from rbb_bot.domain.custom_roles import ROLE_NAME_LIMIT, RoleOwnership
 
 DELETE_REASON = "Removing recorded bot-created custom role"
 UNRECORDED_REASON = "Could not record custom role ownership"
+PRIVACY_REASON = "Owner deleted their data"
 
 
 @dataclass(frozen=True)
 class RoleCleanup:
     deleted: int
     failures: tuple[RoleDeletionFailed, ...]
+
+
+@dataclass(frozen=True)
+class RoleLeftBehind:
+    """A role privacy deletion meant to delete but Discord refused; its record is gone."""
+
+    guild_id: int
+    failure: RoleDeletionFailed
 
 
 async def live_owned_roles(
@@ -67,13 +77,10 @@ class CreateCustomRole:
         settings = await self.repository.settings(self.guild.id)
         if not settings.enabled:
             raise CustomRoleRefused(Refusal.DISABLED)
+        # Only recorded roles count: privacy deletion removes a member's roles along
+        # with their records, so erasing data cannot be used to get past the limit.
         owned = await live_owned_roles(self.repository, self.guild, owner_id)
-        # Count untracked sole-holder roles too: erasing ownership data must not
-        # let a member bypass the server's role limit.
-        held = {record.role_id for record, _ in owned} | self.guild.sole_held_role_ids(
-            owner_id
-        )
-        if len(held) >= settings.max_roles:
+        if len(owned) >= settings.max_roles:
             raise CustomRoleRefused(Refusal.LIMIT_REACHED, settings.max_roles)
         name = name.strip()
         if len(name) > ROLE_NAME_LIMIT:
@@ -149,3 +156,36 @@ class DeleteCustomRoles:
         if not settings.enabled:
             return None
         return await self.execute(owner_id=member_id)
+
+
+class EraseOwnerCustomRoles:
+    """Privacy deletion's part for custom roles: the owner's records go in every guild.
+
+    Roles nobody else holds are deleted in Discord too, so erasing data leaves no
+    unrecorded roles that a role limit could not see. Shared roles stay; only their
+    record goes. A role Discord refuses to delete still loses its record and is reported
+    as left behind: a guild's role permissions are outside the requester's control and
+    must not block their privacy request. Guilds the bot has left are skipped; their
+    records go with the owner's user data and with the guild's own cleanup.
+    """
+
+    def __init__(self, repository: CustomRoleRepository, guilds: CustomRoleGuilds):
+        self.repository = repository
+        self.guilds = guilds
+
+    async def execute(self, owner_id: int) -> tuple[RoleLeftBehind, ...]:
+        left_behind = []
+        for guild_id in await self.repository.owner_guild_ids(owner_id):
+            guild = self.guilds.get(guild_id)
+            if guild is None:
+                continue
+            for record, role in await live_owned_roles(
+                self.repository, guild, owner_id
+            ):
+                if _deletable(record, role):
+                    try:
+                        await guild.delete_role(role.id, PRIVACY_REASON)
+                    except RoleDeletionFailed as failure:
+                        left_behind.append(RoleLeftBehind(guild_id, failure))
+                await self.repository.forget(guild_id, role.id)
+        return tuple(left_behind)

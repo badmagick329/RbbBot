@@ -2,7 +2,7 @@
 
 This policy explains what the RBB Discord bot processes, what it stores, and the controls available to you.
 
-Effective 18 July 2026 · Last updated 22 October 2026
+Effective 18 July 2026 · Last updated 4 December 2026
 
 ## Contents
 
@@ -77,7 +77,7 @@ RBB provides slash commands under **/privacy** for self-service controls:
 - **/privacy export** provides a JSON file containing the data RBB stores about you.
 - **/privacy policy** returns a link to this policy.
 - **/privacy tags** shows or changes your global automatic tag-response preference.
-- **/privacy delete** asks for confirmation, then deletes your reminders, source submissions, cached username, source blacklist state, and tag preference.
+- **/privacy delete** asks for confirmation, then deletes your reminders, source submissions, cached username, source blacklist state, tag preference, and the records of custom roles RBB created for you. In each server RBB is still in, it also deletes those custom roles from Discord if nobody else holds them. A role someone else holds stays in that server. If Discord refuses to delete a role, for example because RBB lost its role permissions there, RBB still deletes its record and the reply names the role and server so you can ask that server's moderators to remove it.
 
 > A privacy deletion cannot remove copies previously posted in a server's optional Discord logging channel. Contact that server's administrators to ask about removing those Discord messages.
 
@@ -103,4 +103,4 @@ Discord user ID: `221379755830804480`
 
 ---
 
-RBB Privacy Policy · Effective 18 July 2026 · Last updated 22 October 2026
+RBB Privacy Policy · Effective 18 July 2026 · Last updated 4 December 2026

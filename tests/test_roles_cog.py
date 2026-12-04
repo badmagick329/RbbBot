@@ -130,8 +130,12 @@ def placed_role(role_id, position, colour=0):
     )
 
 
-async def add_role(member_roles, bot_top, others=(), move_error=None):
+async def add_role(
+    member_roles, bot_top, others=(), move_error=None, colour=("red", 0xFF0000)
+):
     """Run `roles add` for a member; role 42 is the one Discord creates at the bottom.
+
+    `colour` is the text the member types and the colour Discord must be asked for.
 
     Returns the bot's replies and the role positions it asked Discord to set.
     """
@@ -147,9 +151,9 @@ async def add_role(member_roles, bot_top, others=(), move_error=None):
     repository = FakeRepository()
     ctx = context(guild, author)
 
-    await RolesCog.add.callback(cog_with(repository), ctx, "red", name="Mine")
+    await RolesCog.add.callback(cog_with(repository), ctx, colour[0], name="Mine")
 
-    assert guild.create_role.call_args.kwargs["color"] == discord.Color(0xFF0000)
+    assert guild.create_role.call_args.kwargs["color"] == discord.Color(colour[1])
     author.add_roles.assert_awaited_once_with(created)
     assert repository.records == [RoleOwnership(42, 2)]
     moves = [
@@ -167,6 +171,12 @@ async def test_add_moves_nothing_for_a_member_with_no_coloured_role():
 
     assert sent == ["Created role <@&42>"]
     assert moves == []
+
+
+async def test_add_expands_a_short_hex_colour_as_css_does():
+    sent, _ = await add_role([], bot_top=placed_role(6, 4), colour=("#abc", 0xAABBCC))
+
+    assert sent == ["Created role <@&42>"]
 
 
 async def test_add_places_the_role_directly_above_the_members_highest_coloured_role():

@@ -1,10 +1,12 @@
 from discord import Embed
+from discord.utils import escape_markdown
 
 from rbb_bot.application.custom_roles.contracts import (
     ColourPlacement,
     CustomRoleRefused,
     Refusal,
 )
+from rbb_bot.application.custom_roles.manage_roles import RoleLeftBehind
 from rbb_bot.utils.views import ListView
 
 REFUSAL_MESSAGES = {
@@ -52,6 +54,28 @@ def placement_reply(placement: ColourPlacement) -> str | None:
             "permission, so its colour may not show."
         )
     return None
+
+
+def left_behind_notice(bot, left_behind: tuple[RoleLeftBehind, ...]) -> str | None:
+    """Name each role privacy deletion had to leave, so the requester can ask its server.
+
+    The reply is ephemeral and may span guilds, where role mentions would not resolve,
+    so roles and servers are named in plain text, falling back to IDs if Discord no
+    longer knows them.
+    """
+    if not left_behind:
+        return None
+    lines = []
+    for item in left_behind:
+        guild = bot.get_guild(item.guild_id)
+        role = guild.get_role(item.failure.role_id) if guild else None
+        role_name = escape_markdown(role.name) if role else item.failure.role_id
+        guild_name = escape_markdown(guild.name) if guild else item.guild_id
+        lines.append(f"- {role_name} in {guild_name}")
+    return (
+        "I could not delete these custom roles in Discord. Their records are deleted, "
+        "so ask each server's moderators to remove them:\n" + "\n".join(lines)
+    )
 
 
 class ColorsList(ListView):

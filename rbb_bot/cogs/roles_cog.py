@@ -1,5 +1,4 @@
 import json
-import re
 from typing import Literal
 
 from discord import AllowedMentions, Embed, Role
@@ -16,6 +15,7 @@ from rbb_bot.application.custom_roles.manage_roles import (
     DeleteCustomRoles,
     RemoveCustomRole,
 )
+from rbb_bot.domain.custom_roles import parse_colour
 from rbb_bot.infrastructure.custom_roles.discord_guild import DiscordCustomRoles
 from rbb_bot.infrastructure.custom_roles.repository import (
     TortoiseCustomRoleRepository,
@@ -172,19 +172,6 @@ class RolesCog(Cog):
                 exc_info=failure,
             )
 
-    def parse_color_input(self, color_input: str) -> int | None:
-        """
-        Parse color string input by the user and return its RGB value
-
-        Return None if the color is invalid
-        """
-        if re.match(r"^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$", color_input):
-            return int(color_input.replace("#", ""), 16)
-        color_input = color_input.strip().lower()
-        for name, hex_code in self.colors_map.items():
-            if color_input == name.lower():
-                return int(hex_code[1:], 16)
-
     @roles.command(brief="Show a list of available colors")
     @commands.guild_only()
     @commands.cooldown(2, 5, commands.BucketType.user)
@@ -217,7 +204,7 @@ class RolesCog(Cog):
         guild = DiscordCustomRoles(ctx.guild, ctx.author)
         try:
             role_id = await CreateCustomRole(self.repository, guild).execute(
-                ctx.author.id, name, self.parse_color_input(color)
+                ctx.author.id, name, parse_colour(color, self.colors_map)
             )
         except CustomRoleRefused as refusal:
             return await ctx.send(**refusal_reply(refusal, ctx.prefix))

@@ -83,6 +83,8 @@ class CustomRoleRepository(Protocol):
 
     async def forget(self, guild_id: int, role_id: int) -> None: ...
 
+    async def owner_guild_ids(self, owner_id: int) -> tuple[int, ...]: ...
+
 
 class CustomRoleGuild(Protocol):
     """One Discord guild, as the custom-role use cases see it."""
@@ -93,8 +95,6 @@ class CustomRoleGuild(Protocol):
 
     def role_names(self) -> frozenset[str]: ...
 
-    def sole_held_role_ids(self, member_id: int) -> frozenset[int]: ...
-
     async def create_role(self, name: str, color: int) -> int: ...
 
     async def assign(self, member_id: int, role_id: int) -> None: ...
@@ -102,3 +102,10 @@ class CustomRoleGuild(Protocol):
     async def delete_role(self, role_id: int, reason: str) -> None: ...
 
     async def show_colour(self, role_id: int) -> ColourPlacement: ...
+
+
+class CustomRoleGuilds(Protocol):
+    """The guilds the bot is in, for use cases that span a member's guilds."""
+
+    def get(self, guild_id: int) -> CustomRoleGuild | None:
+        """None when the bot is no longer in the guild."""

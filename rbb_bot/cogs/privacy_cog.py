@@ -7,8 +7,14 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from rbb_bot.application.custom_roles.manage_roles import EraseOwnerCustomRoles
+from rbb_bot.infrastructure.custom_roles.discord_guild import DiscordCustomRoleGuilds
+from rbb_bot.infrastructure.custom_roles.repository import (
+    TortoiseCustomRoleRepository,
+)
 from rbb_bot.infrastructure.sources.confirmation import SourceConfirmationService
 from rbb_bot.infrastructure.privacy.user_data import UserDataService
+from rbb_bot.views.custom_roles import left_behind_notice
 
 
 class PrivacyDeleteView(discord.ui.View):
@@ -50,10 +56,24 @@ class PrivacyDeleteView(discord.ui.View):
             )
             return
 
+        # Unlike confirmation posts, a role Discord refuses to delete does not hold the
+        # request back: the guild's permissions are outside the requester's control.
+        left_behind = await self.cog.erase_custom_roles.execute(self.user_id)
+        for item in left_behind:
+            self.cog.bot.logger.error(
+                "Custom role deletion failed guild_id=%s role_id=%s",
+                item.guild_id,
+                item.failure.role_id,
+                exc_info=item.failure,
+            )
+
         deleted = await UserDataService.delete_user_data(self.user_id)
         message = (
             "Your stored data has been deleted." if deleted else "No stored data found."
         )
+        notice = left_behind_notice(self.cog.bot, left_behind)
+        if notice:
+            message = f"{message}\n\n{notice}"
         await interaction.edit_original_response(content=message, view=None)
 
 
@@ -65,6 +85,9 @@ class PrivacyCog(
     def __init__(self, bot):
         self.bot = bot
         self.source_confirmation_service = SourceConfirmationService(bot)
+        self.erase_custom_roles = EraseOwnerCustomRoles(
+            TortoiseCustomRoleRepository(), DiscordCustomRoleGuilds(bot)
+        )
 
     async def cog_load(self):
         await UserDataService.load_tag_opt_out_cache()
@@ -113,8 +136,9 @@ class PrivacyCog(
     )
     async def delete(self, interaction: discord.Interaction):
         await interaction.response.send_message(
-            "This permanently deletes your custom-role ownership records, reminders, source submissions, source "
-            "confirmation messages, blacklist state, cached username, and tag preference.",
+            "This permanently deletes your reminders, source submissions, source confirmation messages, "
+            "blacklist state, cached username, and tag preference. It also deletes the custom roles I created "
+            "for you that nobody else holds; shared custom roles stay, without your ownership record.",
             view=PrivacyDeleteView(self, interaction.user.id),
             ephemeral=True,
         )

@@ -42,3 +42,11 @@ class TortoiseCustomRoleRepository:
         row = await CustomRole.filter(guild__id=guild_id, role_id=role_id).first()
         if row is not None:
             await row.delete()
+
+    async def owner_guild_ids(self, owner_id: int) -> tuple[int, ...]:
+        rows = (
+            await CustomRole.filter(owner__id=owner_id)
+            .distinct()
+            .values_list("guild_id", flat=True)
+        )
+        return tuple(rows)
