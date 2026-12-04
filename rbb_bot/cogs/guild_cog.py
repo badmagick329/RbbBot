@@ -19,8 +19,10 @@ from rbb_bot.infrastructure.guild_prefixes.repository import (
     TortoiseGuildPrefixRepository,
 )
 from rbb_bot.infrastructure.sources.confirmation import SourceConfirmationService
-from rbb_bot.settings.const import DISCORD_MAX_MESSAGE
+from rbb_bot.settings.const import DISCORD_MAX_MESSAGE, BotEmojis
 from rbb_bot.views.guild_prefixes import refusal_reply
+
+CHANGE_PREFIX_PERMISSION = commands.has_permissions(manage_guild=True)
 
 
 class GuildCog(Cog):
@@ -68,8 +70,18 @@ class GuildCog(Cog):
         await self.bot.wait_until_ready()
 
     @commands.hybrid_command(brief="Show or set the prefix for this server")
+    @commands.guild_only()
     async def prefix(self, ctx: Context, new_prefix: str = None):
         """Show or set the prefix for this server."""
+        # Anyone may view the prefix, so Manage Server is checked only for a change.
+        # A check raised inside the command body reaches the error handler wrapped
+        # in CommandInvokeError, so reply here with the handler's MissingPermissions
+        # text to match the other guild-settings commands.
+        if new_prefix is not None:
+            try:
+                await CHANGE_PREFIX_PERMISSION.predicate(ctx)
+            except commands.MissingPermissions as missing:
+                return await ctx.send(f"{BotEmojis.CROSS} {missing}")
         if ctx.interaction:
             await ctx.interaction.response.defer()
 
