@@ -33,6 +33,8 @@ class DiscordEmotePoster:
     async def access(self, channel_id):
         permissions = (await self._channel(channel_id)).permissions_for(self.guild.me)
         return ChannelAccess(
+            view_channel=permissions.view_channel,
+            send_messages=permissions.send_messages,
             manage_messages=permissions.manage_messages,
             read_message_history=permissions.read_message_history,
         )

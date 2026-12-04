@@ -14,8 +14,10 @@ class EmoteChannelSettings:
 
 @dataclass(frozen=True)
 class ChannelAccess:
-    """The bot's permissions in the emote channel that clearing previous posts needs."""
+    """The bot's permissions in the emote channel that posting, and clearing, need."""
 
+    view_channel: bool
+    send_messages: bool
     manage_messages: bool
     read_message_history: bool
 
@@ -24,6 +26,8 @@ class Refusal(Enum):
     ALREADY_ASSIGNED = "already_assigned"
     MESSAGE_TOO_LONG = "message_too_long"
     NO_CHANNEL = "no_channel"
+    MISSING_VIEW_CHANNEL = "missing_view_channel"
+    MISSING_SEND_MESSAGES = "missing_send_messages"
     MISSING_MANAGE_MESSAGES = "missing_manage_messages"
     MISSING_READ_HISTORY = "missing_read_history"
 

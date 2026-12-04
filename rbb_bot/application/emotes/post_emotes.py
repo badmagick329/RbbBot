@@ -20,9 +20,10 @@ class PostEmotesNow:
     """Post the guild's emotes on an administrator's request.
 
     The requester is present, so problems come back to them: refusals as
-    `EmoteChannelRefused`, an unavailable channel as `EmoteChannelUnavailable`. Permissions
-    are checked only when previous posts will be deleted, because only clearing needs more
-    than sending.
+    `EmoteChannelRefused`, an unavailable channel as `EmoteChannelUnavailable`. Every
+    permission the post needs is checked before the announcement, so a refusal is the
+    requester's only reply and a channel is never purged when the bot cannot refill it.
+    Clearing permissions are needed only when previous posts will be deleted.
     """
 
     def __init__(self, repository: EmoteChannelRepository, poster: EmotePoster):
@@ -37,6 +38,10 @@ class PostEmotesNow:
         if settings.channel_id is None:
             raise EmoteChannelRefused(Refusal.NO_CHANNEL)
         access = await self.poster.access(settings.channel_id)
+        if not access.view_channel:
+            raise EmoteChannelRefused(Refusal.MISSING_VIEW_CHANNEL)
+        if not access.send_messages:
+            raise EmoteChannelRefused(Refusal.MISSING_SEND_MESSAGES)
         if settings.delete_previous and not access.manage_messages:
             raise EmoteChannelRefused(Refusal.MISSING_MANAGE_MESSAGES)
         if settings.delete_previous and not access.read_message_history:

@@ -46,8 +46,16 @@ class FakeRepository:
         )
 
 
+def channel_access(**denied):
+    granted = dict.fromkeys(
+        ("view_channel", "send_messages", "manage_messages", "read_message_history"),
+        True,
+    )
+    return ChannelAccess(**{**granted, **denied})
+
+
 class FakePoster:
-    def __init__(self, access=ChannelAccess(True, True), failure=None):
+    def __init__(self, access=channel_access(), failure=None):
         self.granted = access
         self.failure = failure
         self.events = []
@@ -155,9 +163,25 @@ async def test_posting_now_announces_the_channel_before_posting_its_settings():
 @pytest.mark.parametrize(
     "repository,access,refusal",
     [
-        (FakeRepository(), ChannelAccess(True, True), Refusal.NO_CHANNEL),
-        (configured(), ChannelAccess(False, True), Refusal.MISSING_MANAGE_MESSAGES),
-        (configured(), ChannelAccess(True, False), Refusal.MISSING_READ_HISTORY),
+        (FakeRepository(), channel_access(), Refusal.NO_CHANNEL),
+        *(
+            (configured(delete_previous=clearing), denied, refusal)
+            for clearing in (True, False)
+            for denied, refusal in (
+                (channel_access(view_channel=False), Refusal.MISSING_VIEW_CHANNEL),
+                (channel_access(send_messages=False), Refusal.MISSING_SEND_MESSAGES),
+            )
+        ),
+        (
+            configured(),
+            channel_access(manage_messages=False),
+            Refusal.MISSING_MANAGE_MESSAGES,
+        ),
+        (
+            configured(),
+            channel_access(read_message_history=False),
+            Refusal.MISSING_READ_HISTORY,
+        ),
     ],
 )
 async def test_posting_now_is_refused_before_anything_is_posted(
@@ -175,7 +199,9 @@ async def test_posting_now_is_refused_before_anything_is_posted(
 
 
 async def test_posting_without_clearing_needs_no_clearing_permissions():
-    poster = FakePoster(ChannelAccess(False, False))
+    poster = FakePoster(
+        channel_access(manage_messages=False, read_message_history=False)
+    )
 
     await PostEmotesNow(configured(delete_previous=False), poster).execute(
         GUILD, AsyncMock()
@@ -271,7 +297,12 @@ class FakeChannel:
         self.sent.append(content)
 
     def permissions_for(self, member):
-        return discord.Permissions(manage_messages=True, read_message_history=False)
+        return discord.Permissions(
+            view_channel=True,
+            send_messages=True,
+            manage_messages=True,
+            read_message_history=False,
+        )
 
 
 def adapter(channel, emotes=(), cached=True):
@@ -321,7 +352,7 @@ async def test_adapter_fetches_an_uncached_channel_once_for_access_and_post():
     channel = FakeChannel()
     poster, bot = adapter(channel, cached=False)
 
-    assert await poster.access(CHANNEL) == ChannelAccess(True, False)
+    assert await poster.access(CHANNEL) == channel_access(read_message_history=False)
     await poster.post(CHANNEL, None, delete_previous=False)
 
     bot.fetch_channel.assert_awaited_once_with(CHANNEL)
@@ -433,6 +464,23 @@ async def test_post_now_explains_a_refusal():
     await EmojisCog.post_now.callback(cog, ctx)
 
     assert sent(ctx) == ["No channel assigned to post emotes in"]
+
+
+async def test_post_now_without_send_permission_refuses_without_touching_the_channel():
+    channel = FakeChannel(history=[1])
+    channel.permissions_for = lambda member: discord.Permissions(
+        view_channel=True, manage_messages=True, read_message_history=True
+    )
+    cog = post_now_cog(channel, configured(delete_previous=True))
+    ctx = context()
+    ctx.guild.emojis = [FakeEmote("s1")]
+
+    await EmojisCog.post_now.callback(cog, ctx)
+
+    assert sent(ctx) == ["I don't have send messages permission in the emotes channel"]
+    assert not channel.purged
+    channel.previous[0].delete.assert_not_awaited()
+    assert channel.sent == []
 
 
 async def test_post_now_into_a_forbidden_channel_tells_the_requester():
