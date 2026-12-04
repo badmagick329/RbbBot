@@ -61,10 +61,10 @@ async def slot_at(engine, now):
     return await engine.next(now)
 
 
-# 2026-12-04 is a Friday; Music Bank airs 17:05-18:30 KST (08:05-09:30 UTC).
-MUSIC_BANK = Show("Music Bank", 4, time(17, 5), time(18, 30))
+# 2026-12-04 is a Friday; Music Bank starts at 17:05 KST (08:05 UTC).
+MUSIC_BANK = Show("Music Bank", 4, time(17, 5))
 FRIDAY_KST_MIDNIGHT = datetime(2026, 12, 3, 15, 0, tzinfo=timezone.utc)
-BROADCAST_END = datetime(2026, 12, 4, 9, 30, tzinfo=timezone.utc)
+BROADCAST_START = datetime(2026, 12, 4, 8, 5, tzinfo=timezone.utc)
 SHOW_TEXT = "📺 Music Bank today at 17:05 KST"
 
 
@@ -143,20 +143,21 @@ async def test_show_line_returns_only_after_more_than_the_gap():
     [
         (FRIDAY_KST_MIDNIGHT - timedelta(seconds=1), False),
         (FRIDAY_KST_MIDNIGHT, True),
-        (BROADCAST_END - timedelta(seconds=1), True),
-        (BROADCAST_END, False),
+        (BROADCAST_START - timedelta(seconds=1), True),
+        (BROADCAST_START, False),
+        (BROADCAST_START + timedelta(hours=1), False),
         (FRIDAY_KST_MIDNIGHT + timedelta(days=1), False),
     ],
 )
-async def test_show_line_is_due_from_kst_midnight_until_the_broadcast_ends(now, due):
+async def test_show_line_is_due_from_kst_midnight_until_the_broadcast_starts(now, due):
     status = await slot_at(show_rotation(), now)
     assert (status.text == SHOW_TEXT) is due
 
 
-async def test_show_line_is_cut_short_when_the_broadcast_ends():
-    status = await slot_at(show_rotation(), BROADCAST_END - timedelta(minutes=2))
-    assert status.until == BROADCAST_END
-    late = BROADCAST_END - timedelta(seconds=10)
+async def test_show_line_is_cut_short_when_the_broadcast_starts():
+    status = await slot_at(show_rotation(), BROADCAST_START - timedelta(minutes=2))
+    assert status.until == BROADCAST_START
+    late = BROADCAST_START - timedelta(seconds=10)
     status = await slot_at(show_rotation(), late)
     assert status.until == late + MIN_SPACING
 
@@ -188,8 +189,8 @@ def win_rotation(*wins, duration=timedelta(minutes=3)):
 @pytest.mark.parametrize(
     "recorded, anchor",
     [
-        # A scheduled show is anchored at its broadcast end, matched ignoring case.
-        (win(1, date(2026, 12, 4), "MUSIC BANK"), BROADCAST_END),
+        # A scheduled show is anchored at its broadcast start, matched ignoring case.
+        (win(1, date(2026, 12, 4), "MUSIC BANK"), BROADCAST_START),
         # Unscheduled: the end of the win's KST date.
         (
             win(1, date(2026, 12, 4), "Show Champion"),
@@ -273,9 +274,7 @@ def catalogue_data(**song_changes):
             {"title": "Psycho", "artist": "Red Velvet", "duration": "3:30"}
             | song_changes
         ],
-        "shows": [
-            {"name": "Music Bank", "day": "Friday", "start": "17:05", "end": "18:30"}
-        ],
+        "shows": [{"name": "Music Bank", "day": "Friday", "start": "17:05"}],
     }
 
 
@@ -288,8 +287,9 @@ async def test_catalogue_reads_shows_in_kst():
     [
         {"day": "Fri"},
         {"start": "5:05"},
-        {"end": "24:00"},
-        {"start": "18:30"},
+        {"start": "24:00"},
+        # End times were dropped; an `end` key is refused like any unknown key.
+        {"end": "18:30"},
         {"channel": "KBS"},
     ],
 )

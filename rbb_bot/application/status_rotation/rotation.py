@@ -111,7 +111,7 @@ class StatusRotation:
             return _status(
                 f"📺 {show.name} today at {show.start:%H:%M} KST",
                 now,
-                min(now + SHOW_LENGTH, show.ends_on(now.astimezone(KST).date())),
+                min(now + SHOW_LENGTH, show.starts_on(now.astimezone(KST).date())),
             )
         if win is not None:
             self._last_interlude = "win"
@@ -129,7 +129,7 @@ class StatusRotation:
             last = self._show_shown.get(show)
             if (
                 show.weekday == today.weekday()
-                and now < show.ends_on(today)
+                and now < show.starts_on(today)
                 and (last is None or now - last > SHOW_GAP)
             ):
                 return show
@@ -161,14 +161,16 @@ class StatusRotation:
         return max(due, key=lambda pair: pair[0], default=(None, None))[1]
 
     def _win_anchor(self, win: RecordedWin) -> datetime:
-        """Place a win, which carries only a KST date, at the end of its broadcast.
+        """Place a win, which carries only a KST date, at the start of its broadcast.
 
-        A show missing from the schedule is anchored at the end of that KST day, so its
-        window never opens before the win could have happened.
+        The start is the only published time; the win is decided during the broadcast,
+        so its window opens a little early rather than at a guessed end. A show missing
+        from the schedule is anchored at the end of that KST day, so its window never
+        opens before the win could have happened.
         """
         show = self._shows_by_name.get(win.show.casefold())
         if show is not None:
-            return show.ends_on(win.date)
+            return show.starts_on(win.date)
         return datetime.combine(win.date + timedelta(days=1), time(), KST)
 
     def _pick_song(self) -> Song:

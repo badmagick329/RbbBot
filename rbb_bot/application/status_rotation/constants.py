@@ -14,12 +14,13 @@ MIN_SPACING = timedelta(minutes=1)
 # After this many songs comes an interlude slot; a slot with nothing due is skipped.
 SONGS_PER_SLOT = 3
 
-# A music-show line is due on its KST broadcast day until the broadcast ends, at most
-# once per gap, and is cut short when the broadcast ends while it is up.
+# A music-show line is due on its KST broadcast day until the broadcast starts, at most
+# once per gap, and is cut short when the broadcast starts while it is up. Start times
+# are the only times broadcasters publish.
 SHOW_GAP = timedelta(hours=1)
 SHOW_LENGTH = timedelta(minutes=6)
 
-# A recorded win is due for this long after its broadcast ended, at most once per gap.
+# A recorded win is due for this long after its broadcast started, at most once per gap.
 WIN_WINDOW = timedelta(hours=48)
 WIN_GAP = timedelta(hours=3)
 WIN_LENGTH = timedelta(minutes=5)

@@ -23,15 +23,18 @@ class Song:
 
 @dataclass(frozen=True)
 class Show:
-    """A weekly music show; weekday (Monday 0) and times are KST."""
+    """A weekly music show; weekday (Monday 0) and broadcast start are KST.
+
+    Only the start is kept: broadcasters publish start times, and an end time would be
+    an estimate the rotation cannot trust.
+    """
 
     name: str
     weekday: int
     start: time
-    end: time
 
-    def ends_on(self, day: date) -> datetime:
-        return datetime.combine(day, self.end, KST)
+    def starts_on(self, day: date) -> datetime:
+        return datetime.combine(day, self.start, KST)
 
 
 @dataclass(frozen=True)

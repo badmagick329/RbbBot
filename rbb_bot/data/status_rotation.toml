@@ -42,49 +42,43 @@ schedule_source = [
 ]
 schedule_checked = 2026-12-04
 
-# Weekly music shows, times in KST. `day` is the KST broadcast weekday.
-# Start times come from 2026 broadcast notices and articles. End times are the start
-# plus the show's usual running time; no source publishes them. Shows skip weeks for
+# Weekly music shows, broadcast start in KST. `day` is the KST broadcast weekday.
+# Start times come from 2026 broadcast notices and articles; no source publishes end
+# times, so show lines and win windows key off the start. Shows skip weeks for
 # holidays, sport and year-end award season.
 [[shows]]
 # Ended 2025-11-11 and returned 2026-06-02 on SBS Life, produced with BIGC.
 name = "The Show"
 day = "Tuesday"
 start = "18:00"
-end = "19:00"
 
 [[shows]]
 # Moved to 17:00 on MBC every1 and MBC M during 2026.
 name = "Show Champion"
 day = "Wednesday"
 start = "17:00"
-end = "18:20"
 
 # On year-end break since 2026-10-22; uncomment when it returns.
 # [[shows]]
 # name = "M Countdown"
 # day = "Thursday"
 # start = "18:00"
-# end = "19:30"
 
 [[shows]]
 # The 2026-11-06 episode started at 16:45; 17:05 is the regular slot.
 name = "Music Bank"
 day = "Friday"
 start = "17:05"
-end = "18:35"
 
 [[shows]]
 name = "Show! Music Core"
 day = "Saturday"
 start = "15:20"
-end = "16:40"
 
 [[shows]]
 name = "Inkigayo"
 day = "Sunday"
 start = "15:20"
-end = "16:30"
 
 # Fields: title, artist (as credited), duration ("m:ss"), streams (optional;
 # missing means the popularity floor), member_solo (optional, true for Wendy,

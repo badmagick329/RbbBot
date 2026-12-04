@@ -150,16 +150,15 @@ def _song(entry, where) -> Song:
 
 
 def _show(entry, where) -> Show:
-    _check_keys(entry, where, {"name", "day", "start", "end"})
+    _check_keys(entry, where, {"name", "day", "start"})
     name = _text(entry, "name", where)
     where = f"{where} ({name})"
     day = entry["day"]
     if not isinstance(day, str) or day.strip().capitalize() not in _WEEKDAYS:
         raise CatalogueError(f"{where}: day must be an English weekday")
-    start, end = (_clock(entry, key, where) for key in ("start", "end"))
-    if start >= end:
-        raise CatalogueError(f"{where}: start must be before end on the same day")
-    return Show(name, _WEEKDAYS.index(day.strip().capitalize()), start, end)
+    return Show(
+        name, _WEEKDAYS.index(day.strip().capitalize()), _clock(entry, "start", where)
+    )
 
 
 def _clock(table, key, where) -> time:
